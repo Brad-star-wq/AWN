@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifySquareWebhookSignature } from '@engine/adapters/square/webhookSignature';
 import { processRedemptionEvent } from '@engine/adapters/square/redemptionWebhook';
 import { PgWebhookEventStore, PgAlertStore } from '@engine/adapters/square/pgStores';
+import { REDEEM_HOLD_WINDOW_MS } from '@/lib/server/redemptions/hold';
 import { engine } from '@/lib/server/engine';
 
 /**
@@ -15,9 +16,10 @@ import { engine } from '@/lib/server/engine';
  * `force-dynamic` because every webhook delivery must be processed live; there
  * is nothing to cache or statically render.
  *
- * Flow: fail-closed signature verify → parse → v2 attribute-on-arrival handler
- * inline → fast 2xx. A COMPLETED OTHER-tender payment creates an unattributed
- * `redemptions` row (a human assigns it later); refunds reverse the linked row.
+ * Flow: fail-closed signature verify → parse → v2 handler inline → fast 2xx. A
+ * COMPLETED OTHER-tender payment is matched to an open in-app redeem hold and
+ * deducted once; with no clean match it becomes an unattributed `redemptions`
+ * row (a human assigns it later). Refunds reverse the linked row.
  * Processing is idempotent (DB unique on event_id, unique on square_payment_id,
  * ledger unique on the payment/refund id), so it is safe to run inline before
  * acking; a 5xx only escapes on a real (transient) failure, which Square retries.
@@ -62,16 +64,20 @@ export async function POST(request: NextRequest) {
   // engine's pooler connection. Idempotent, so running inline is safe; a thrown
   // error becomes a 5xx and Square retries.
   //
-  // The legacy pending_redemptions fast path (auto-attribution) + its refund
-  // fallback are RETIRED: we no longer pass `pendings`, so every COMPLETED
-  // OTHER-tender payment goes to awaiting_attribution for a human to assign.
-  // The pending_redemptions table is kept for now but nothing wires to it here.
+  // In-app redeem holds: when the owner starts a redeem in the app, it records
+  // a hold (pending_redemptions) and deducts NOTHING. If exactly one open hold
+  // matches this payment on amount inside the window, the handler attributes it
+  // to that customer and deducts once. No match, or more than one → the payment
+  // goes to awaiting_attribution for a human to assign. This is the only place a
+  // redemption is deducted for a Square payment, so it can never happen twice.
   try {
     const result = await processRedemptionEvent(event, {
       redemptions: engine.redemptions,
       events: new PgWebhookEventStore(engine.sql),
       ledger: engine.ledger,
       alerts: new PgAlertStore(engine.sql),
+      pendings: engine.pendings,
+      fastPathWindowMs: REDEEM_HOLD_WINDOW_MS,
     });
     const summary =
       result.kind === 'IGNORED' ? `IGNORED(${result.reason})` : result.kind;

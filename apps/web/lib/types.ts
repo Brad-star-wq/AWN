@@ -115,6 +115,8 @@ export interface CustomerPick {
   displayName: string;
   phone?: string;
   balanceCents: number;
+  /** Credit reserved by open in-app redeem holds awaiting their Square payment. */
+  heldCents?: number;
 }
 
 /** An unattributed redemption in the live attribution queue (v2). */

@@ -16,7 +16,9 @@ export function RedeemFlow({ initial }: { initial: CustomerPick | null }) {
     initial ? { kind: 'existing', pick: initial } : { kind: 'none' },
   );
   const [cents, setCents] = useState<number | null>(
-    initial && initial.balanceCents > 0 ? initial.balanceCents : null,
+    initial && initial.balanceCents - (initial.heldCents ?? 0) > 0
+      ? initial.balanceCents - (initial.heldCents ?? 0)
+      : null,
   );
   const [error, setError] = useState<string>();
   const [done, setDone] = useState<string>();
@@ -28,7 +30,8 @@ export function RedeemFlow({ initial }: { initial: CustomerPick | null }) {
     setDone(undefined);
     if (s.kind === 'existing') {
       setCustomer(s.pick);
-      setCents(s.pick.balanceCents > 0 ? s.pick.balanceCents : null);
+      const free = s.pick.balanceCents - (s.pick.heldCents ?? 0);
+      setCents(free > 0 ? free : null);
     } else {
       setCustomer(null);
     }
@@ -62,7 +65,9 @@ export function RedeemFlow({ initial }: { initial: CustomerPick | null }) {
   }
 
   // ----- Step 2: amount + confirm -----
-  const balance = customer.balanceCents;
+  // Redeemable now = balance minus anything already held for a Square payment.
+  const held = customer.heldCents ?? 0;
+  const balance = Math.max(0, customer.balanceCents - held);
   const valid = cents !== null && cents > 0 && cents <= balance;
   const over = cents !== null && cents > balance;
   const draw = cents && cents > 0 ? cents : 0;
@@ -79,10 +84,17 @@ export function RedeemFlow({ initial }: { initial: CustomerPick | null }) {
         setError(res.error);
         return;
       }
-      const updated = { ...customer!, balanceCents: res.balanceCents };
+      // `held` deducts nothing yet (the Square payment does); show what is left
+      // to redeem so a second redemption can't reuse the held credit.
+      const heldCents = Math.max(0, res.balanceCents - res.availableCents);
+      const updated = { ...customer!, balanceCents: res.balanceCents, heldCents };
       setCustomer(updated);
       setSel({ kind: 'existing', pick: updated });
-      setDone(`Deducted. New balance ${formatCents(res.balanceCents)}.`);
+      setDone(
+        res.status === 'matched'
+          ? `Matched to the ${formatCents(cents!)} payment already rung on Square. New balance ${formatCents(res.balanceCents)}.`
+          : `Holding ${formatCents(cents!)}. Ring it on Square as the Store Credit tender now — the credit comes off when Square confirms. Not rung within 10 minutes = hold released, nothing deducted.`,
+      );
       setCents(null);
       router.refresh();
     });
@@ -100,8 +112,9 @@ export function RedeemFlow({ initial }: { initial: CustomerPick | null }) {
           {customer.phone && <div className="sub mt-[3px]">{customer.phone}</div>}
         </div>
         <div className="text-right">
-          <div className="flabel">Balance</div>
+          <div className="flabel">{held > 0 ? 'Available' : 'Balance'}</div>
           <div className="num text-[22px] font-extrabold text-accent">{formatCents(balance)}</div>
+          {held > 0 && <div className="sub mt-[2px]">{formatCents(held)} on hold</div>}
         </div>
       </div>
 
@@ -117,7 +130,7 @@ export function RedeemFlow({ initial }: { initial: CustomerPick | null }) {
       {error && <div className="err mt-3">{error}</div>}
 
       {balance <= 0 ? (
-        <p className="hint mt-4">This customer has no credit to redeem.</p>
+        <p className="hint mt-4">{held > 0 ? 'All of this credit is on hold for a redemption waiting on Square.' : 'This customer has no credit to redeem.'}</p>
       ) : (
         <div className="mt-5 max-w-[520px]">
           <div className="mb-[13px]">
@@ -142,10 +155,10 @@ export function RedeemFlow({ initial }: { initial: CustomerPick | null }) {
             onClick={confirm}
             className="flex w-full items-center justify-center gap-2 rounded-[9px] bg-accent p-[14px] font-display text-[14.5px] font-semibold text-white disabled:opacity-50"
           >
-            {pending ? 'Deducting…' : `Confirm & deduct ${formatCents(draw)}`}
+            {pending ? 'Holding…' : `Hold ${formatCents(draw)} for Square`}
           </button>
           <p className="hint mt-2 text-center">
-            App-first: the amount is capped at the balance, so it can never overdraw.
+            Capped at the available credit. Nothing is deducted until Square confirms the sale.
           </p>
         </div>
       )}

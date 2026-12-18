@@ -7,6 +7,7 @@ import { formatCents } from '@/lib/money';
 import { activityTime } from '@/lib/format';
 import { useAttributionQueue } from '@/components/redemptions/use-attribution-queue';
 import { AssignModal } from '@/components/redemptions/assign-modal';
+import { dismissRedemption } from '@/lib/actions';
 import type { RedemptionQueueItem } from '@/lib/types';
 
 /**
@@ -23,11 +24,18 @@ export function AttributionInbox({
   initial: RedemptionQueueItem[];
   variant?: 'banner' | 'badge';
 }) {
-  const items = useAttributionQueue(initial);
+  const queue = useAttributionQueue(initial);
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [assigning, setAssigning] = useState<RedemptionQueueItem | null>(null);
+  // Dismiss is two taps on purpose: the first arms it, the second confirms.
+  const [dismissArmed, setDismissArmed] = useState<string | null>(null);
+  const [dismissing, setDismissing] = useState<string | null>(null);
+  const [dismissed, setDismissed] = useState<Set<string>>(new Set());
+  const [dismissError, setDismissError] = useState('');
 
+  // Hide a row the moment its dismiss succeeds; the next poll confirms it.
+  const items = queue.filter((it) => !dismissed.has(it.id));
   const count = items.length;
   // A redemption rung on Square but left unassigned too long is a gentle watch
   // state (mirrors the engine's UNASSIGNED_TOO_LONG_MS = 30 min).
@@ -38,6 +46,21 @@ export function AttributionInbox({
     const m = Math.floor((Date.now() - Date.parse(iso)) / 60000);
     const label = m < 1 ? 'just now' : m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`;
     return { aging: Date.now() - Date.parse(iso) > AGING_MS, label };
+  }
+
+  async function dismiss(id: string) {
+    if (dismissArmed !== id) {
+      setDismissError('');
+      setDismissArmed(id);
+      return;
+    }
+    setDismissing(id);
+    const res = await dismissRedemption(id);
+    setDismissing(null);
+    setDismissArmed(null);
+    if (!res.ok) return setDismissError(res.error);
+    setDismissed((prev) => new Set(prev).add(id));
+    router.refresh();
   }
 
   function onAssigned() {
@@ -63,12 +86,29 @@ export function AttributionInbox({
                   waiting {w.label}
                 </span>
               </span>
-              <button className="pri" style={{ width: 'auto', padding: '8px 14px' }} onClick={() => setAssigning(it)}>
-                Assign to customer
-              </button>
+              {dismissArmed === it.id ? (
+                <>
+                  <button className="btn" style={{ padding: '8px 12px' }} onClick={() => setDismissArmed(null)} disabled={dismissing === it.id}>
+                    Keep
+                  </button>
+                  <button className="btn" style={{ padding: '8px 12px', color: 'var(--warn)' }} onClick={() => dismiss(it.id)} disabled={dismissing === it.id}>
+                    {dismissing === it.id ? 'Dismissing…' : 'Yes, dismiss'}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button className="btn" style={{ padding: '8px 12px' }} onClick={() => dismiss(it.id)} title="This payment was Venmo, Zelle, a check, etc. — not store credit">
+                    Not store credit
+                  </button>
+                  <button className="pri" style={{ width: 'auto', padding: '8px 14px' }} onClick={() => setAssigning(it)}>
+                    Assign to customer
+                  </button>
+                </>
+              )}
             </div>
           );
         })}
+        {dismissError && <div className="err" style={{ marginTop: 8 }}>{dismissError}</div>}
       </div>
     );
 

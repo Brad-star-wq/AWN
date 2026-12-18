@@ -140,4 +140,20 @@ export class PgRedemptionRepository implements RedemptionRepository {
     if (!row) throw new Error(`Cannot requeue redemption ${id} (missing)`);
     return toRedemption(row);
   }
+
+  async markVoid(id: string): Promise<Redemption> {
+    // The status guard in the WHERE makes this safe under a race with Assign:
+    // whichever lands first wins, and a finalized row can never be voided.
+    const [row] = await this.sql`
+      update redemptions set status = 'void', updated_at = now()
+       where id = ${id}::uuid and status in ('awaiting_attribution', 'void')
+      returning *
+    `;
+    if (row) return toRedemption(row);
+    const existing = await this.getById(id);
+    if (!existing) throw new Error(`Unknown redemption ${id}`);
+    throw new Error(
+      `Cannot dismiss redemption ${id}: it is ${existing.status}, not awaiting attribution`,
+    );
+  }
 }

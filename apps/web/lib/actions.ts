@@ -4,7 +4,6 @@ import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import type { Customer } from '@engine/domain/types';
 import { createIntake } from '@engine/domain/intake';
-import { OverdrawError } from '@engine/domain/ledger';
 import type { DraftEdit } from '@engine/domain/drafts';
 import { squareClientFromEnv } from '@engine/adapters/square/squareClient';
 import { SquareCatalogAdapter } from '@engine/adapters/square/squareCatalog';
@@ -12,6 +11,14 @@ import { engine } from '@/lib/server/engine';
 import { requireOwner } from '@/lib/server/auth';
 import { searchCustomers, getAttributionQueue } from '@/lib/server/queries';
 import { finalizeRedemption, reassignRedemption } from '@/lib/server/redemptions/finalize';
+import { REDEEM_HOLD_WINDOW_MS, redeemLocationId } from '@/lib/server/redemptions/hold';
+import {
+  availableCreditCents,
+  createPendingRedemption,
+  expireStalePendings,
+  InsufficientAvailableCreditError,
+} from '@engine/adapters/square/createPendingRedemption';
+import { formatCents } from '@/lib/money';
 import {
   getIntakeOptions,
   addIntakeOption as addIntakeOptionDb,
@@ -276,34 +283,127 @@ export async function intakeItemCreate(input: {
 
 // ---- Credit ----------------------------------------------------------------
 
+/**
+ * Start a redemption from the app (app-first).
+ *
+ * This does NOT deduct. It records a short-lived HOLD for the amount; the
+ * ledger is drawn down exactly once, by the Square webhook, when the matching
+ * "Other" tender arrives (see app/api/square/webhook/route.ts). Deducting here
+ * as well was the double-charge: the app took the credit, then the Square
+ * tender it told the owner to ring took it again from the assign queue.
+ *
+ *  • held    — the normal case. Credit is reserved; ring it on Square.
+ *  • matched — the owner rang Square first: exactly one unassigned payment for
+ *              this amount is already waiting, so we assign it to this customer
+ *              now (deducting once) instead of leaving a hold that never matches.
+ *
+ * A hold that sees no payment within REDEEM_HOLD_WINDOW_MS expires and frees
+ * the credit; nothing is deducted for a sale that never rang.
+ */
 export async function redeemCredit(input: {
   customerId: string;
   amountCents: number;
-}): Promise<ActionResult<{ balanceCents: number }>> {
+}): Promise<
+  ActionResult<{
+    status: 'held' | 'matched';
+    /** Present when status is 'held' — lets the UI cancel a mistyped hold. */
+    holdId?: string;
+    balanceCents: number;
+    availableCents: number;
+  }>
+> {
   await requireOwner();
   if (!input.customerId) return { ok: false, error: 'Pick a customer.' };
   if (!Number.isInteger(input.amountCents) || input.amountCents <= 0) {
     return { ok: false, error: 'Enter an amount greater than zero.' };
   }
+  const customer = await engine.customers.getCustomer(input.customerId);
+  if (!customer) return { ok: false, error: 'Customer not found.' };
 
-  try {
-    // App-first: cap at the balance and reject an overdraw.
-    await engine.ledger.redeemCredit({
+  const nowIso = new Date().toISOString();
+  const deps = { balances: engine.ledger, pendings: engine.pendings };
+  await expireStalePendings(engine.pendings, nowIso, REDEEM_HOLD_WINDOW_MS);
+
+  const available = await availableCreditCents(input.customerId, deps);
+  if (input.amountCents > available) {
+    return {
+      ok: false,
+      error: `That is more than the available credit (${formatCents(Math.max(available, 0))}).`,
+    };
+  }
+
+  // Square rang first? Exactly one unassigned payment for this amount inside the
+  // window → it is this redemption. More than one is ambiguous: fall through to
+  // a hold and let the owner assign from the queue.
+  const cutoff = Date.parse(nowIso) - REDEEM_HOLD_WINDOW_MS;
+  const waiting = (await engine.redemptions.listAwaitingAttribution()).filter(
+    (r) => r.amountCents === input.amountCents && Date.parse(r.createdAt) >= cutoff,
+  );
+  let status: 'held' | 'matched' = 'held';
+  let holdId: string | undefined;
+  if (waiting.length === 1) {
+    const row = waiting[0]!;
+    const res = await finalizeRedemption({
+      redemptionId: row.id,
       customerId: input.customerId,
-      amountCents: input.amountCents,
-      enforceBalance: true,
-      sourceRef: 'dashboard-redeem',
-      note: 'Redeemed via dashboard (app-first)',
+      amountCents: row.amountCents,
+      squarePaymentId: row.squarePaymentId,
+      origin: row.origin,
+      allowNegative: false,
     });
-  } catch (err) {
-    if (err instanceof OverdrawError) return { ok: false, error: 'That is more than the available balance.' };
-    throw err;
+    if (!res.ok) return { ok: false, error: 'That is more than the available credit.' };
+    status = 'matched';
+  } else {
+    try {
+      const hold = await createPendingRedemption(
+        {
+          customerId: input.customerId,
+          amountCents: input.amountCents,
+          locationId: redeemLocationId(),
+          createdAt: nowIso,
+        },
+        deps,
+      );
+      holdId = hold.id;
+    } catch (err) {
+      if (err instanceof InsufficientAvailableCreditError) {
+        return { ok: false, error: 'That is more than the available credit.' };
+      }
+      throw err;
+    }
   }
 
   const balanceCents = await engine.ledger.getBalance(input.customerId);
+  const availableCents = await availableCreditCents(input.customerId, deps);
   refreshAll();
+  revalidatePath('/store');
   revalidatePath(`/customers/${input.customerId}`);
-  return { ok: true, balanceCents };
+  return { ok: true, status, ...(holdId ? { holdId } : {}), balanceCents, availableCents };
+}
+
+/**
+ * Cancel a redeem hold (mistyped amount, customer changed their mind). Nothing
+ * was deducted, so this only frees the reserved credit. A hold the webhook has
+ * already matched cannot be cancelled — that redemption really happened.
+ */
+export async function cancelRedeemHold(holdId: string): Promise<ActionResult> {
+  await requireOwner();
+  const hold = await engine.pendings.get(holdId);
+  if (!hold) return { ok: false, error: 'Hold not found.' };
+  if (hold.status === 'RECONCILED') {
+    return { ok: false, error: 'Square already confirmed this redemption, so it can’t be cancelled here.' };
+  }
+  if (hold.status === 'PENDING') {
+    try {
+      await engine.pendings.markExpired(holdId);
+    } catch {
+      return { ok: false, error: 'Square already confirmed this redemption, so it can’t be cancelled here.' };
+    }
+  }
+  refreshAll();
+  revalidatePath('/store');
+  revalidatePath(`/customers/${hold.customerId}`);
+  return { ok: true };
 }
 
 // ---- Redemptions (v2, attribute-on-arrival) --------------------------------
@@ -391,6 +491,23 @@ export async function reassignRedemptionAction(
   revalidatePath('/store');
   if (before?.customerId) revalidatePath(`/customers/${before.customerId}`);
   return { ok: true, requeued: true };
+}
+
+/**
+ * Dismiss a queued "Other" payment that was not store credit at all (Venmo,
+ * Zelle, a check). Nothing was deducted for it, so there is nothing to undo —
+ * it just leaves the queue. Only an unassigned row can be dismissed.
+ */
+export async function dismissRedemption(redemptionId: string): Promise<ActionResult> {
+  await requireOwner();
+  try {
+    await engine.redemptions.markVoid(redemptionId);
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Could not dismiss.' };
+  }
+  refreshAll();
+  revalidatePath('/store');
+  return { ok: true };
 }
 
 export async function adjustCredit(input: {

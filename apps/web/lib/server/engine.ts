@@ -5,6 +5,7 @@ import { PgCustomerRepository } from '@engine/adapters/pgCustomerRepository';
 import { PgLedgerRepository } from '@engine/adapters/pgLedgerRepository';
 import { PgDraftRepository } from '@engine/adapters/pgDraftRepository';
 import { PgRedemptionRepository } from '@engine/adapters/pgRedemptionRepository';
+import { PgPendingRedemptionStore } from '@engine/adapters/square/pgStores';
 import { Ledger } from '@engine/domain/ledger';
 import { Drafts } from '@engine/domain/drafts';
 import { MockPosAdapter } from '@engine/adapters/mockPosAdapter';
@@ -32,6 +33,9 @@ function build() {
     // The v2 attribute-on-arrival redemptions store (distinct from legacy
     // pending_redemptions). The finalize spine and webhook write through it.
     redemptions: new PgRedemptionRepository(sql),
+    // In-app redeem holds. The webhook matches an arriving Square payment to an
+    // open hold and deducts once; see lib/server/redemptions/hold.ts.
+    pendings: new PgPendingRedemptionStore(sql),
     ledger: new Ledger(ledgerRepo),
     drafts: new Drafts(draftRepo),
     // Draft pushes go through the MOCK adapter until the Phase 5 Square adapter

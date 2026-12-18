@@ -106,4 +106,16 @@ export class InMemoryRedemptionRepository implements RedemptionRepository {
     row.updatedAt = this.now();
     return { ...row };
   }
+
+  async markVoid(id: string): Promise<Redemption> {
+    const row = this.rows.get(id);
+    if (!row) throw new Error(`Unknown redemption ${id}`);
+    if (row.status === 'void') return { ...row };
+    if (row.status !== 'awaiting_attribution') {
+      throw new Error(`Cannot dismiss redemption ${id}: it is ${row.status}, not awaiting attribution`);
+    }
+    row.status = 'void';
+    row.updatedAt = this.now();
+    return { ...row };
+  }
 }

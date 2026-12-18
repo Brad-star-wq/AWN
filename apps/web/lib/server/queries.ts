@@ -6,6 +6,7 @@ import { findUnassignedTooLong } from '@engine/domain/redemptions';
 import { engine } from './engine';
 import { requireOwner } from './auth';
 import { draftTitle } from '@/lib/format';
+import { REDEEM_HOLD_WINDOW_MS } from '@/lib/server/redemptions/hold';
 import type {
   ActivityRow,
   CustomerDetailData,
@@ -288,6 +289,20 @@ export async function listInventory(): Promise<DraftRow[]> {
   return drafts.map((d) => toDraftRow(d, names));
 }
 
+/**
+ * Credit reserved per customer by live redeem holds (older ones have lapsed and
+ * no longer count, even before the next redeem sweeps them to EXPIRED).
+ */
+async function liveHeldByCustomer(): Promise<Map<string, number>> {
+  const cutoff = Date.now() - REDEEM_HOLD_WINDOW_MS;
+  const held = new Map<string, number>();
+  for (const p of await engine.pendings.listOpen()) {
+    if (Date.parse(p.createdAt) < cutoff) continue;
+    held.set(p.customerId, (held.get(p.customerId) ?? 0) + p.amountCents);
+  }
+  return held;
+}
+
 export async function searchCustomers(query: string): Promise<CustomerPick[]> {
   await requireOwner();
   const q = query.trim().toLowerCase();
@@ -298,13 +313,20 @@ export async function searchCustomers(query: string): Promise<CustomerPick[]> {
       )
     : customers;
 
+  // Include live redeem holds so every picker shows what is actually redeemable,
+  // not just the balance (a hold reserves credit without deducting it).
+  const held = await liveHeldByCustomer();
   const picks = await Promise.all(
-    matched.slice(0, 12).map(async (c) => ({
-      id: c.id,
-      displayName: c.displayName,
-      ...(c.phone !== undefined ? { phone: c.phone } : {}),
-      balanceCents: await engine.ledger.getBalance(c.id),
-    })),
+    matched.slice(0, 12).map(async (c) => {
+      const heldCents = held.get(c.id) ?? 0;
+      return {
+        id: c.id,
+        displayName: c.displayName,
+        ...(c.phone !== undefined ? { phone: c.phone } : {}),
+        balanceCents: await engine.ledger.getBalance(c.id),
+        ...(heldCents > 0 ? { heldCents } : {}),
+      };
+    }),
   );
   return picks.sort((a, b) => a.displayName.localeCompare(b.displayName));
 }
@@ -329,10 +351,12 @@ export async function getCustomerPick(id: string): Promise<CustomerPick | null> 
   await requireOwner();
   const c = await engine.customers.getCustomer(id);
   if (!c) return null;
+  const heldCents = (await liveHeldByCustomer()).get(c.id) ?? 0;
   return {
     id: c.id,
     displayName: c.displayName,
     ...(c.phone !== undefined ? { phone: c.phone } : {}),
     balanceCents: await engine.ledger.getBalance(c.id),
+    ...(heldCents > 0 ? { heldCents } : {}),
   };
 }

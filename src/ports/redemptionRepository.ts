@@ -82,4 +82,11 @@ export interface RedemptionRepository {
    * row so the corrected customer can be assigned.
    */
   requeue(id: string): Promise<Redemption>;
+  /**
+   * Dismiss an unattributed row that was never a store-credit redemption (a
+   * Venmo/Zelle/check payment rung as "Other"). Only an awaiting_attribution
+   * row can be voided — nothing has touched the ledger yet, so there is nothing
+   * to reverse. Idempotent if the row is already void.
+   */
+  markVoid(id: string): Promise<Redemption>;
 }

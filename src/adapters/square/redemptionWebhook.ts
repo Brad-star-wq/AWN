@@ -27,6 +27,13 @@ import {
  * a payment, we attribute it automatically. Nothing new is built on it.
  */
 
+/**
+ * A pending created without a known Square location matches a payment from any
+ * location. Right for a single-location shop, where the app has no reason to
+ * know the location id up front.
+ */
+export const ANY_LOCATION = '*';
+
 /** Tight window for the OPTIONAL auto-attribution fast path (a human is the fallback). */
 export const DEFAULT_FAST_PATH_WINDOW_MS = 2 * 60 * 1000;
 
@@ -128,7 +135,7 @@ async function tryAutoAttribute(
   const candidates = open.filter(
     (p) =>
       p.amountCents === signal.amountCents &&
-      p.locationId === signal.locationId &&
+      (p.locationId === signal.locationId || p.locationId === ANY_LOCATION) &&
       Math.abs(Date.parse(p.createdAt) - at) <= windowMs,
   );
   if (candidates.length !== 1) return null; // no unique clean match → human queue
@@ -183,6 +190,13 @@ async function handleRefund(
 
   // Find the redemption tied to the refunded payment (v2 rows first).
   const redemption = await deps.redemptions.getByPaymentId(signal.paymentId);
+
+  // A dismissed row was never store credit (Venmo/Zelle/check rung as "Other"),
+  // so its refund has nothing to do with the ledger. Ack it quietly.
+  if (redemption && redemption.status === 'void') {
+    await deps.events.markProcessed(eventKey);
+    return { kind: 'IGNORED', reason: 'refund-of-dismissed-payment' };
+  }
   if (redemption && redemption.customerId && redemption.status !== 'reversed') {
     const entry = await reverseRedemptionForRefund(
       {

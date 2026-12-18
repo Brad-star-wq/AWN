@@ -66,6 +66,32 @@ export async function availableCreditCents(
 }
 
 /**
+ * Expire every open pending older than `windowMs`. A pending is a short-lived
+ * hold: if the Square payment never arrives (the customer changed their mind,
+ * the owner mistyped), it must stop reserving credit. Call this before reading
+ * available credit. Returns how many were expired.
+ */
+export async function expireStalePendings(
+  pendings: PendingRedemptionStore,
+  asOfIso: string,
+  windowMs: number,
+): Promise<number> {
+  const asOf = Date.parse(asOfIso);
+  let expired = 0;
+  for (const p of await pendings.listOpen()) {
+    if (asOf - Date.parse(p.createdAt) > windowMs) {
+      try {
+        await pendings.markExpired(p.id);
+        expired += 1;
+      } catch {
+        // Reconciled by a webhook in the meantime — that is the better outcome.
+      }
+    }
+  }
+  return expired;
+}
+
+/**
  * Create a pending redemption, capped at the customer's available credit.
  * Throws `InsufficientAvailableCreditError` if the amount would over-pledge —
  * the UI keypad should also hard-cap, but this is the guarantee at the seam.
