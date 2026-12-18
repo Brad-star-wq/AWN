@@ -1,5 +1,6 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { isOwnerEmail } from '@/lib/owner';
 
 type CookieToSet = { name: string; value: string; options: CookieOptions };
 
@@ -36,6 +37,20 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
 
   const path = request.nextUrl.pathname;
   const isLogin = path === '/login';
+
+  // Signed in, but not on the owner allowlist: end the session and send them to
+  // the sign-in page. Done here (not only in requireOwner) because the
+  // middleware is the one place that can clear the session cookies; otherwise a
+  // non-owner would bounce between "/" and "/login" forever.
+  if (user && !isOwnerEmail(user.email)) {
+    await supabase.auth.signOut();
+    const url = request.nextUrl.clone();
+    url.pathname = '/login';
+    url.search = '?denied=1';
+    const redirect = NextResponse.redirect(url);
+    response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
+    return isLogin && request.nextUrl.searchParams.has('denied') ? response : redirect;
+  }
 
   if (!user && !isLogin) {
     const url = request.nextUrl.clone();

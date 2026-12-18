@@ -2,7 +2,7 @@ import { LoginForm } from './login-form';
 
 export const metadata = { title: 'Sign in · Resale' };
 
-export default function LoginPage() {
+export default function LoginPage({ searchParams }: { searchParams: { denied?: string } }) {
   return (
     <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: 'var(--bg)' }}>
       <div className="card" style={{ width: 360, padding: 28 }}>
@@ -12,6 +12,7 @@ export default function LoginPage() {
         </div>
         <h1 style={{ fontSize: 17, fontWeight: 600, marginBottom: 4 }}>Owner sign in</h1>
         <p className="sub" style={{ marginBottom: 18 }}>Dashboard access for the shop owner.</p>
+        {searchParams.denied && <div className="err">This account is not authorised for this shop.</div>}
         <LoginForm />
       </div>
     </div>
