@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import type { Customer } from '@engine/domain/types';
 import { createIntake } from '@engine/domain/intake';
 import type { DraftEdit } from '@engine/domain/drafts';
+import { remainingCents } from '@engine/domain/redemptions';
 import { squareClientFromEnv } from '@engine/adapters/square/squareClient';
 import { SquareCatalogAdapter } from '@engine/adapters/square/squareCatalog';
 import { engine } from '@/lib/server/engine';
@@ -337,7 +338,7 @@ export async function redeemCredit(input: {
   // a hold and let the owner assign from the queue.
   const cutoff = Date.parse(nowIso) - REDEEM_HOLD_WINDOW_MS;
   const waiting = (await engine.redemptions.listAwaitingAttribution()).filter(
-    (r) => r.amountCents === input.amountCents && Date.parse(r.createdAt) >= cutoff,
+    (r) => remainingCents(r) === input.amountCents && Date.parse(r.createdAt) >= cutoff,
   );
   let status: 'held' | 'matched' = 'held';
   let holdId: string | undefined;
@@ -346,7 +347,7 @@ export async function redeemCredit(input: {
     const res = await finalizeRedemption({
       redemptionId: row.id,
       customerId: input.customerId,
-      amountCents: row.amountCents,
+      amountCents: remainingCents(row),
       squarePaymentId: row.squarePaymentId,
       origin: row.origin,
       allowNegative: false,
@@ -457,7 +458,8 @@ export async function attributeRedemption(input: {
   const res = await finalizeRedemption({
     redemptionId: row.id,
     customerId,
-    amountCents: row.amountCents,
+    // Net of any partial Square refund that arrived while it sat in the queue.
+    amountCents: remainingCents(row),
     squarePaymentId: row.squarePaymentId,
     origin: row.origin,
     allowNegative: !!input.confirmNegative,

@@ -19,7 +19,19 @@ function toIso(value: unknown): string {
   return value instanceof Date ? value.toISOString() : new Date(value as string).toISOString();
 }
 
+function toRefunds(value: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (value && typeof value === 'object') {
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      const n = Number(v);
+      if (Number.isFinite(n)) out[k] = n;
+    }
+  }
+  return out;
+}
+
 function toRedemption(row: Row): Redemption {
+  const refunds = toRefunds(row.refunds);
   return {
     id: row.id as string,
     customerId: (row.customer_id as string | null) ?? null,
@@ -32,6 +44,8 @@ function toRedemption(row: Row): Redemption {
     ledgerEntryId: (row.ledger_entry_id as string | null) ?? null,
     flags: (row.flags as Record<string, unknown> | null) ?? null,
     attributionAttempt: Number(row.attribution_attempt),
+    refunds,
+    refundedCents: Object.values(refunds).reduce((sum, c) => sum + c, 0),
     createdAt: toIso(row.created_at),
     finalizedAt: row.finalized_at != null ? toIso(row.finalized_at) : null,
     updatedAt: toIso(row.updated_at),
@@ -139,6 +153,45 @@ export class PgRedemptionRepository implements RedemptionRepository {
     `;
     if (!row) throw new Error(`Cannot requeue redemption ${id} (missing)`);
     return toRedemption(row);
+  }
+
+  async recordRefund(id: string, refundKey: string, cents: number): Promise<Redemption> {
+    if (!Number.isInteger(cents) || cents <= 0) {
+      throw new Error(`Refund amount must be positive integer cents, got ${cents}`);
+    }
+    // One statement, so it is atomic: add the refund only if its key is new,
+    // then close the row if the refunds now cover the whole amount. A retry
+    // with the same key matches no row here and falls through to the read.
+    const [row] = await this.sql`
+      with added as (
+        select id,
+               refunds || jsonb_build_object(${refundKey}::text, ${cents}::bigint) as next_refunds
+          from redemptions
+         where id = ${id}::uuid and not (refunds ? ${refundKey}::text)
+      ),
+      totals as (
+        select a.id, a.next_refunds,
+               (select coalesce(sum(v::bigint), 0) from jsonb_each_text(a.next_refunds) as e(k, v)) as total
+          from added a
+      )
+      update redemptions r
+         set refunds    = t.next_refunds,
+             status     = case
+                            when t.total >= r.amount_cents and r.status = 'finalized'
+                              then 'reversed'::redemption_status
+                            when t.total >= r.amount_cents and r.status = 'awaiting_attribution'
+                              then 'void'::redemption_status
+                            else r.status
+                          end,
+             updated_at = now()
+        from totals t
+       where r.id = t.id
+      returning r.*
+    `;
+    if (row) return toRedemption(row);
+    const existing = await this.getById(id);
+    if (!existing) throw new Error(`Unknown redemption ${id}`);
+    return existing; // refundKey already recorded
   }
 
   async markVoid(id: string): Promise<Redemption> {

@@ -54,10 +54,17 @@ create table if not exists redemptions (
   -- customer, while a duplicate webhook replay is still blocked by the row's
   -- UNIQUE(square_payment_id) + the status guard in finalizeRedemption().
   attribution_attempt integer not null default 1,
+  -- Square refunds applied to this payment, keyed by refund idempotency key →
+  -- cents. Keyed so a retried refund webhook is never counted twice; the sum is
+  -- how much of amount_cents has been refunded (partial refunds are first-class).
+  refunds             jsonb not null default '{}'::jsonb,
   created_at          timestamptz not null default now(),
   finalized_at        timestamptz,
   updated_at          timestamptz not null default now()
 );
+
+-- Existing databases: add the refunds column (no-op on a fresh one).
+alter table redemptions add column if not exists refunds jsonb not null default '{}'::jsonb;
 
 -- The attribution queue reads awaiting_attribution rows (Phase D / F).
 create index if not exists redemptions_status_idx on redemptions (status);

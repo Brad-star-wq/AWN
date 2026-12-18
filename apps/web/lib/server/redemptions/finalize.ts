@@ -35,6 +35,6 @@ export function reverseRedemptionForRefund(args: {
   refundAmountCents: number;
   refundIdempotencyKey: string;
   note?: string;
-}): Promise<LedgerEntry> {
+}): Promise<LedgerEntry | null> {
   return reverseForRefundCore(args, { ledger: engine.ledger, redemptions: engine.redemptions });
 }

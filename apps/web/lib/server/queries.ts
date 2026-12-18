@@ -2,7 +2,7 @@ import 'server-only';
 
 import type { LedgerEntry, DraftProduct, Customer } from '@engine/domain/types';
 import { reconcileDay } from '@engine/domain/reconciliation';
-import { findUnassignedTooLong } from '@engine/domain/redemptions';
+import { findUnassignedTooLong, remainingCents } from '@engine/domain/redemptions';
 import { engine } from './engine';
 import { requireOwner } from './auth';
 import { draftTitle } from '@/lib/format';
@@ -340,7 +340,8 @@ export async function getAttributionQueue(): Promise<RedemptionQueueItem[]> {
   const rows = await engine.redemptions.listAwaitingAttribution();
   return rows.map((r) => ({
     id: r.id,
-    amountCents: r.amountCents,
+    // What is still left to assign, after any partial Square refund.
+    amountCents: remainingCents(r),
     locationId: r.locationId,
     squarePaymentId: r.squarePaymentId,
     createdAt: r.createdAt,

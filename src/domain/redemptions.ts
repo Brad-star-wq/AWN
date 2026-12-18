@@ -153,28 +153,46 @@ export async function finalizeRedemption(
   };
 }
 
+/** What is still outstanding on a redemption after the refunds applied so far. */
+export function remainingCents(row: Pick<Redemption, 'amountCents' | 'refundedCents'>): Cents {
+  return Math.max(0, row.amountCents - row.refundedCents);
+}
+
 /**
  * Refund path: return credit to the customer whose redemption was tied to the
- * refunded Square payment, and flip the row → reversed. Append-only: a new
- * REVERSAL entry, never an edit. Idempotent on the refund id (keyed by the
- * caller, `square-refund:<id>`), so a retried refund webhook can't credit twice.
+ * refunded Square payment. Append-only: a new REVERSAL entry, never an edit.
+ *
+ * Partial refunds are first-class. Each refund returns only its own amount and
+ * is recorded against the row under `refundIdempotencyKey`; the row flips to
+ * `reversed` only once the refunds cover the whole redemption. The amount is
+ * capped at what is still outstanding, so the credit returned across any number
+ * of refunds can never exceed what was redeemed.
+ *
+ * Idempotent on the refund id (keyed by the caller, `square-refund:<id>`) at
+ * both layers — the ledger entry and the row's refund record — so a retried
+ * refund webhook can't credit twice. Returns null when there is nothing to do
+ * (already applied, or the redemption is already fully refunded).
  */
 export async function reverseRedemptionForRefund(
   args: { redemption: Redemption; refundAmountCents: Cents; refundIdempotencyKey: string; note?: string },
   deps: FinalizeDeps,
-): Promise<LedgerEntry> {
+): Promise<LedgerEntry | null> {
   const { redemption } = args;
   if (!redemption.customerId) {
     throw new Error(`Cannot reverse redemption ${redemption.id}: no customer attributed`);
   }
+  if (args.refundIdempotencyKey in redemption.refunds) return null;
+  const applied = Math.min(args.refundAmountCents, remainingCents(redemption));
+  if (applied <= 0) return null;
+
   const entry = await deps.ledger.reverse({
     customerId: redemption.customerId,
-    amountCents: args.refundAmountCents,
+    amountCents: applied,
     idempotencyKey: args.refundIdempotencyKey,
     ...(redemption.squarePaymentId ? { sourceRef: redemption.squarePaymentId } : {}),
     ...(args.note ? { note: args.note } : {}),
   });
-  await deps.redemptions.markReversed(redemption.id);
+  await deps.redemptions.recordRefund(redemption.id, args.refundIdempotencyKey, applied);
   return entry;
 }
 
@@ -226,9 +244,11 @@ export async function reassignRedemption(
     throw new Error(`Redemption ${redemptionId} is not finalized; nothing to reassign`);
   }
   const anchor = row.squarePaymentId ?? row.id;
+  // Only what is still outstanding: any part already returned by a Square
+  // refund must not be handed back a second time.
   await deps.ledger.reverse({
     customerId: row.customerId,
-    amountCents: row.amountCents,
+    amountCents: remainingCents(row),
     idempotencyKey: `reassign:${anchor}:${row.attributionAttempt}`,
     ...(row.squarePaymentId ? { sourceRef: row.squarePaymentId } : {}),
     note: `Reassigned — credit returned to ${row.customerId} before re-attribution`,

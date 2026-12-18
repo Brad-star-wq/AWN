@@ -5,6 +5,7 @@ import { RedemptionRepository } from '../../ports/redemptionRepository';
 import {
   FinalizeLedger,
   finalizeRedemption,
+  remainingCents,
   reverseRedemptionForRefund,
 } from '../../domain/redemptions';
 
@@ -54,6 +55,8 @@ export type RedemptionEventResult =
   | { kind: 'AWAITING_ATTRIBUTION'; redemptionId: string }
   | { kind: 'AUTO_ATTRIBUTED'; redemptionId: string; ledgerEntryId: string }
   | { kind: 'REFUND_REVERSED'; redemptionId: string; ledgerEntryId: string }
+  /** Refunded while still unassigned: the queue row was reduced, or removed if fully refunded. */
+  | { kind: 'REFUND_BEFORE_ATTRIBUTION'; redemptionId: string; removedFromQueue: boolean }
   | { kind: 'REFUND_NO_REDEMPTION'; refundId: string; paymentId: string };
 
 function eventId(event: Record<string, unknown>): string | null {
@@ -197,18 +200,49 @@ async function handleRefund(
     await deps.events.markProcessed(eventKey);
     return { kind: 'IGNORED', reason: 'refund-of-dismissed-payment' };
   }
-  if (redemption && redemption.customerId && redemption.status !== 'reversed') {
-    const entry = await reverseRedemptionForRefund(
-      {
-        redemption,
-        refundAmountCents: signal.amountCents,
-        refundIdempotencyKey: `square-refund:${signal.refundId}`,
-        note: `Refund of Square payment ${signal.paymentId} — credit returned`,
-      },
-      { ledger: deps.ledger, redemptions: deps.redemptions },
-    );
-    await deps.events.markProcessed(eventKey);
-    return { kind: 'REFUND_REVERSED', redemptionId: redemption.id, ledgerEntryId: entry.id };
+  if (redemption) {
+    const refundKey = `square-refund:${signal.refundId}`;
+
+    // Already applied (a new event id for the same refund), or the redemption
+    // is already fully refunded: nothing more can be returned.
+    if (refundKey in redemption.refunds || remainingCents(redemption) <= 0) {
+      await deps.events.markProcessed(eventKey);
+      return { kind: 'IGNORED', reason: 'refund-already-applied-or-fully-refunded' };
+    }
+
+    // Assigned to a customer: return the credit (partial refunds return only
+    // their own amount; the row closes once the whole redemption is refunded).
+    if (redemption.customerId && redemption.status === 'finalized') {
+      const entry = await reverseRedemptionForRefund(
+        {
+          redemption,
+          refundAmountCents: signal.amountCents,
+          refundIdempotencyKey: refundKey,
+          note: `Refund of Square payment ${signal.paymentId} — credit returned`,
+        },
+        { ledger: deps.ledger, redemptions: deps.redemptions },
+      );
+      await deps.events.markProcessed(eventKey);
+      if (entry) {
+        return { kind: 'REFUND_REVERSED', redemptionId: redemption.id, ledgerEntryId: entry.id };
+      }
+      return { kind: 'IGNORED', reason: 'refund-already-applied-or-fully-refunded' };
+    }
+
+    // Refunded before anyone assigned it: nobody was charged, so there is no
+    // credit to return. Shrink what is left to assign, and drop the row from
+    // the queue entirely once the whole payment is refunded. Without this the
+    // row stayed assignable and a customer could be charged for a refunded sale.
+    if (redemption.status === 'awaiting_attribution') {
+      const applied = Math.min(signal.amountCents, remainingCents(redemption));
+      const row = await deps.redemptions.recordRefund(redemption.id, refundKey, applied);
+      await deps.events.markProcessed(eventKey);
+      return {
+        kind: 'REFUND_BEFORE_ATTRIBUTION',
+        redemptionId: redemption.id,
+        removedFromQueue: row.status === 'void',
+      };
+    }
   }
 
   // Fallback: a redemption reconciled under the legacy v1 path (pending_redemptions).

@@ -13,9 +13,15 @@ function rowToItem(row: Record<string, unknown>): RedemptionQueueItem | null {
   const id = row['id'];
   if (typeof id !== 'string') return null;
   const createdAt = row['created_at'];
+  // Left to assign = amount minus any partial Square refunds (refund key → cents).
+  const refunds = row['refunds'];
+  const refunded =
+    refunds && typeof refunds === 'object'
+      ? Object.values(refunds as Record<string, unknown>).reduce<number>((sum, v) => sum + (Number(v) || 0), 0)
+      : 0;
   return {
     id,
-    amountCents: Number(row['amount_cents']),
+    amountCents: Math.max(0, Number(row['amount_cents']) - refunded),
     locationId: (row['location_id'] as string | null) ?? null,
     squarePaymentId: (row['square_payment_id'] as string | null) ?? null,
     createdAt:

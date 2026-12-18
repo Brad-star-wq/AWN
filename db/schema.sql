@@ -172,6 +172,7 @@ create table redemptions (
   ledger_entry_id     uuid references credit_ledger(id),           -- set on finalize
   flags               jsonb,                                       -- e.g. {"negative_balance": true}
   attribution_attempt integer not null default 1,                  -- namespaces the redeem idempotency key across reassigns
+  refunds             jsonb not null default '{}'::jsonb,          -- Square refunds applied: refund key → cents
   created_at          timestamptz not null default now(),
   finalized_at        timestamptz,
   updated_at          timestamptz not null default now()

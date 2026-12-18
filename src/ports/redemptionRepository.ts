@@ -33,6 +33,14 @@ export interface Redemption {
   flags: Record<string, unknown> | null;
   /** 1 on create; bumped each reassign. Namespaces the redeem idempotency key. */
   attributionAttempt: number;
+  /**
+   * Square refunds applied to this redemption's payment, keyed by the refund's
+   * idempotency key → cents. Keyed (not a running total) so a retried refund
+   * webhook can never be counted twice.
+   */
+  refunds: Record<string, Cents>;
+  /** Sum of `refunds`. `amountCents - refundedCents` is what is still owed. */
+  refundedCents: Cents;
   createdAt: string;
   finalizedAt: string | null;
   updatedAt: string;
@@ -75,6 +83,14 @@ export interface RedemptionRepository {
   markFinalized(id: string, update: FinalizeUpdate): Promise<Redemption>;
   /** Refund path: flip a finalized row → reversed. */
   markReversed(id: string): Promise<Redemption>;
+  /**
+   * Record one Square refund against a redemption. Idempotent on `refundKey`
+   * (a second call with the same key changes nothing). Once the refunds cover
+   * the whole amount the row closes: a finalized row → reversed, an unassigned
+   * row → void (nothing is left to charge anyone for). A partial refund leaves
+   * the status alone; the remaining amount is `amountCents - refundedCents`.
+   */
+  recordRefund(id: string, refundKey: string, cents: Cents): Promise<Redemption>;
   /**
    * Reassign: return a finalized row to awaiting_attribution, clear the
    * customer + ledger link + flags, and bump attribution_attempt. Append-only
