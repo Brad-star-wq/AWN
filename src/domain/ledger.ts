@@ -130,6 +130,8 @@ export class Ledger {
   async adjustCredit(args: {
     customerId: string;
     amountCents: Cents;
+    /** Optional: makes a retried/double-submitted adjustment post once. */
+    idempotencyKey?: string;
     note?: string;
     createdBy?: string;
   }): Promise<LedgerEntry> {
@@ -144,6 +146,7 @@ export class Ledger {
       kind: 'ADJUST',
       deltaCents: args.amountCents,
       source: 'MANUAL',
+      idempotencyKey: args.idempotencyKey,
       note: args.note,
       createdBy: args.createdBy,
     });

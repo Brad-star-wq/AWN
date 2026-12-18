@@ -8,6 +8,7 @@ import { formatCents } from '@/lib/money';
 import { STORE_CATEGORIES, ADVANCED_OPTIONS } from '@/lib/categories';
 import { MoneyKeypad } from '@/components/store/money-keypad';
 import { ChipGroup, RovingRow } from '@/components/forms/button-group';
+import { newSubmitKey } from '@/lib/keys';
 import type { CustomerPick } from '@/lib/types';
 
 type Slot = {
@@ -60,7 +61,10 @@ export function BuyEngine({ customer }: { customer: CustomerPick }) {
   const [editingQty, setEditingQty] = useState<string | null>(null);
   const [lumpCents, setLumpCents] = useState<number | null>(null); // order-total override (path 1)
   const [showKeypad, setShowKeypad] = useState(false);
-  const [idemKey] = useState(uid);
+  // One key for this buy: every tap of Load / Pay cash reuses it, so the buy is
+  // recorded once. (The screen is left for /store after success, so a new buy
+  // always gets a new key.)
+  const [idemKey] = useState(newSubmitKey);
   const [done, setDone] = useState<{ balanceCents: number; method: 'store_credit' | 'cash' } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -120,6 +124,7 @@ export function BuyEngine({ customer }: { customer: CustomerPick }) {
   }
 
   async function commit(method: 'store_credit' | 'cash') {
+    if (busy) return;
     setError('');
     if (payoutCents <= 0) return setError('Enter how much you are paying out.');
     setBusy(true);

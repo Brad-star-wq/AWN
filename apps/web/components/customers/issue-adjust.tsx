@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { adjustCredit } from '@/lib/actions';
 import { parseDollarsToCents } from '@/lib/money';
 import { FocusFlow } from '@/components/forms/focus-flow';
+import { newSubmitKey } from '@/lib/keys';
 import { SegGroup } from '@/components/forms/button-group';
 
 export function IssueAdjustCredit({
@@ -23,8 +24,11 @@ export function IssueAdjustCredit({
   const [note, setNote] = useState('');
   const [err, setErr] = useState<string>();
   const [pending, start] = useTransition();
+  // One key per adjustment; renewed after it posts so the next one is distinct.
+  const [submitKey, setSubmitKey] = useState(newSubmitKey);
 
   function save() {
+    if (pending) return;
     setErr(undefined);
     const cents = parseDollarsToCents(amount);
     if (cents === null || cents <= 0) {
@@ -33,11 +37,12 @@ export function IssueAdjustCredit({
     }
     const signed = mode === 'deduct' ? -cents : cents;
     start(async () => {
-      const res = await adjustCredit({ customerId, amountCents: signed, note: note.trim() || undefined });
+      const res = await adjustCredit({ customerId, amountCents: signed, note: note.trim() || undefined, idempotencyKey: submitKey });
       if (!res.ok) {
         setErr(res.error);
         return;
       }
+      setSubmitKey(newSubmitKey());
       setOpen(false);
       setAmount('');
       setNote('');

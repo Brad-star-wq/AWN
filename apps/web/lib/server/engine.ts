@@ -27,6 +27,12 @@ function build() {
 
   return {
     sql,
+    // A separate, tiny pool used ONLY to hold run-once locks (lib/server/once.ts).
+    // It must not share `sql`'s pool: a lock is held on a connection while the
+    // work runs on other connections, so if waiters could take every connection
+    // in the main pool, the holder could never get one to do its work — a
+    // deadlock. Connections are opened lazily and dropped when idle.
+    lockSql: createSql(undefined, { max: 2 }),
     customers,
     ledgerRepo,
     draftRepo,

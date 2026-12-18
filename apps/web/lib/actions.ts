@@ -20,6 +20,7 @@ import {
   InsufficientAvailableCreditError,
 } from '@engine/adapters/square/createPendingRedemption';
 import { formatCents } from '@/lib/money';
+import { runOnce, validKey, findIntakeByKey } from '@/lib/server/once';
 import {
   getIntakeOptions,
   addIntakeOption as addIntakeOptionDb,
@@ -60,6 +61,8 @@ export interface IntakeInput {
   phone?: string;
   payout: 'store_credit' | 'cash';
   items: IntakeItemInput[];
+  /** Per-submit key from the form, so a double-tap can't take the intake in twice. */
+  idempotencyKey?: string;
 }
 
 async function resolveCashCustomer(input: IntakeInput): Promise<Customer> {
@@ -86,8 +89,24 @@ export async function intakeCreate(input: IntakeInput): Promise<ActionResult<{ c
     return { ok: false, error: 'Pick an existing customer or enter a name.' };
   }
 
-  const txnId = randomUUID(); // groups these items as one transaction on the profile
+  // Groups these items as one transaction on the profile, and is the
+  // run-at-most-once key for the whole intake (credit AND draft stubs).
+  const txnId = validKey(input.idempotencyKey) ? input.idempotencyKey : randomUUID();
+  return runOnce<ActionResult<{ customerId: string }>>(
+    txnId,
+    async () => {
+      const prior = await findIntakeByKey(txnId);
+      return prior ? { ok: true, customerId: prior.customerId } : null;
+    },
+    () => intakeCreateOnce(input, txnId, totalCents),
+  );
+}
 
+async function intakeCreateOnce(
+  input: IntakeInput,
+  txnId: string,
+  totalCents: number,
+): Promise<ActionResult<{ customerId: string }>> {
   if (input.payout === 'store_credit') {
     const phone = input.phone?.trim();
     const res = await createIntake(
@@ -111,8 +130,14 @@ export async function intakeCreate(input: IntakeInput): Promise<ActionResult<{ c
     ? await engine.customers.getCustomer(input.customerId)
     : await resolveCashCustomer(input);
   if (!customer) return { ok: false, error: 'Customer not found.' };
-  for (const it of input.items) {
-    await engine.draftRepo.create({ sourceCustomerId: customer.id, itemType: it.itemType, attributes: { ...it.attributes, txnId, costCents: it.payoutCents } });
+  for (const [i, it] of input.items.entries()) {
+    await engine.draftRepo.create({
+      sourceCustomerId: customer.id,
+      itemType: it.itemType,
+      // The cash total rides on the first stub, like the in-store buy, so End of
+      // Day and the customer profile can total it.
+      attributes: { ...it.attributes, txnId, costCents: it.payoutCents, ...(i === 0 ? { cashPaidCents: totalCents } : {}) },
+    });
   }
   refreshAll();
   return { ok: true, customerId: customer.id };
@@ -161,8 +186,24 @@ export async function buyCreate(input: {
   }
 
   // One transaction id stamped on every stub (and used as the credit-issue key),
-  // so the profile can group "items by transaction" off our own tables.
-  const txnId = input.idempotencyKey ?? randomUUID();
+  // so the profile can group "items by transaction" off our own tables. It is
+  // also the run-at-most-once key for the whole buy, cash path included.
+  const txnId = validKey(input.idempotencyKey) ? input.idempotencyKey : randomUUID();
+  return runOnce<ActionResult<{ customerId: string; balanceCents: number }>>(
+    txnId,
+    async () => {
+      const prior = await findIntakeByKey(txnId);
+      if (!prior) return null;
+      return { ok: true, customerId: prior.customerId, balanceCents: await engine.ledger.getBalance(prior.customerId) };
+    },
+    () => buyCreateOnce(input, txnId),
+  );
+}
+
+async function buyCreateOnce(
+  input: Parameters<typeof buyCreate>[0],
+  txnId: string,
+): Promise<ActionResult<{ customerId: string; balanceCents: number }>> {
 
   // Each itemized slot persists as one draft (the addressable individual); any
   // remaining un-itemized count persists as ONE batch draft. A slot's price is
@@ -241,6 +282,8 @@ export async function intakeItemCreate(input: {
   listPriceCents?: number;
   itemType: ItemType;
   attributes: Record<string, unknown>;
+  /** Per-submit key from the form, so a double-tap can't issue the credit twice. */
+  idempotencyKey?: string;
 }): Promise<ActionResult<{ customerId: string; balanceCents: number; draftId: string }>> {
   await requireOwner();
   if (!Number.isInteger(input.costCents) || input.costCents <= 0) {
@@ -249,7 +292,28 @@ export async function intakeItemCreate(input: {
   if (!input.customerId && !input.displayName?.trim()) {
     return { ok: false, error: 'Pick a customer or enter a name.' };
   }
-  const txnId = randomUUID();
+  // Run-at-most-once key for the credit AND the draft (see lib/server/once.ts).
+  const txnId = validKey(input.idempotencyKey) ? input.idempotencyKey : randomUUID();
+  return runOnce<ActionResult<{ customerId: string; balanceCents: number; draftId: string }>>(
+    txnId,
+    async () => {
+      const prior = await findIntakeByKey(txnId);
+      if (!prior) return null;
+      return {
+        ok: true,
+        customerId: prior.customerId,
+        balanceCents: await engine.ledger.getBalance(prior.customerId),
+        draftId: prior.draftId,
+      };
+    },
+    () => intakeItemCreateOnce(input, txnId),
+  );
+}
+
+async function intakeItemCreateOnce(
+  input: Parameters<typeof intakeItemCreate>[0],
+  txnId: string,
+): Promise<ActionResult<{ customerId: string; balanceCents: number; draftId: string }>> {
   const phone = input.phone?.trim();
   const attributes = { ...input.attributes, txnId, costCents: input.costCents };
 
@@ -516,6 +580,8 @@ export async function adjustCredit(input: {
   customerId: string;
   amountCents: number;
   note?: string;
+  /** Per-submit key from the dialog, so a double-tap can't post the adjustment twice. */
+  idempotencyKey?: string;
 }): Promise<ActionResult<{ balanceCents: number }>> {
   await requireOwner();
   if (!input.customerId) return { ok: false, error: 'Pick a customer.' };
@@ -527,6 +593,8 @@ export async function adjustCredit(input: {
     customerId: input.customerId,
     amountCents: input.amountCents,
     ...(input.note ? { note: input.note } : {}),
+    // The ledger's unique idempotency key makes a repeat a no-op at the database.
+    ...(validKey(input.idempotencyKey) ? { idempotencyKey: `adjust:${input.idempotencyKey}` } : {}),
   });
   const balanceCents = await engine.ledger.getBalance(input.customerId);
   refreshAll();

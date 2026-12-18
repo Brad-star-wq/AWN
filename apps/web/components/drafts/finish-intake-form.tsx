@@ -12,6 +12,7 @@ import { MoneyField } from '@/components/forms/money-field';
 import { PhotoPicker } from '@/components/drafts/photo-picker';
 import { CustomerCombobox } from '@/components/forms/customer-combobox';
 import type { CustomerSelection } from '@/components/customer-picker';
+import { newSubmitKey } from '@/lib/keys';
 import type { DraftRow } from '@/lib/types';
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -62,6 +63,9 @@ export function FinishIntakeForm({ draft, asPage = false, onClose, options }: { 
 
   const [err, setErr] = useState('');
   const [savedBalance, setSavedBalance] = useState<number | null>(null);
+  // One key per intake attempt: a double-tap reuses it, so the server takes the
+  // intake in once. A fresh key is minted for the next intake (resetForNext).
+  const [submitKey, setSubmitKey] = useState(newSubmitKey);
   const [pending, start] = useTransition();
 
   const opts = optionSet.byCategory[category] ?? optionSet.byCategory.Other ?? EMPTY_CATEGORY_OPTIONS;
@@ -91,13 +95,14 @@ export function FinishIntakeForm({ draft, asPage = false, onClose, options }: { 
   }
 
   function saveIntake() {
-    if (!intakeValid) return;
+    if (!intakeValid || pending) return;
     setErr('');
     const customer = sel.kind === 'existing' ? { customerId: sel.pick.id } : { displayName: sel.name.trim(), ...(phone.trim() ? { phone: phone.trim() } : {}) };
     start(async () => {
       const res = await intakeItemCreate({
         ...customer, payout, costCents: costCents!, ...(listCents != null ? { listPriceCents: listCents } : {}),
         itemType: categoryItemType(category), attributes: itemAttributes(),
+        idempotencyKey: submitKey,
       });
       if (!res.ok) return setErr(res.error);
       setSavedBalance(res.balanceCents);
@@ -123,6 +128,7 @@ export function FinishIntakeForm({ draft, asPage = false, onClose, options }: { 
     });
   }
   function resetForNext() {
+    setSubmitKey(newSubmitKey());
     setSavedBalance(null); setSel({ kind: 'none' }); setPhone(''); setCostCents(null);
     setBrand(''); setName(''); setSize(''); setCondition(''); setColors([]); setColorway(''); setStyleCode(''); setDescription(''); setQty(1); setListCents(null);
   }
@@ -215,9 +221,9 @@ export function FinishIntakeForm({ draft, asPage = false, onClose, options }: { 
           </button>
 
           {mode === 'intake' ? (
-            <button type="button" data-stop="submit" data-primary="true" aria-disabled={!intakeValid || pending}
+            <button type="button" data-stop="submit" data-primary="true" aria-disabled={!intakeValid || pending} disabled={pending}
               className="flex items-center justify-center gap-2 rounded-[9px] bg-accent p-[14px] font-display text-[14.5px] font-semibold text-white"
-              style={{ opacity: !intakeValid || pending ? 0.5 : 1 }} onClick={() => intakeValid && saveIntake()}>
+              style={{ opacity: !intakeValid || pending ? 0.5 : 1 }} onClick={() => intakeValid && !pending && saveIntake()}>
               {pending ? 'Saving…' : payout === 'store_credit' ? 'Save & issue credit' : 'Save & log cash'}
             </button>
           ) : (

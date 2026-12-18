@@ -9,7 +9,10 @@ import postgres, { Sql } from 'postgres';
  * (Supabase requires it); `prepare: false` keeps it compatible with Supabase's
  * transaction pooler, which does not support prepared statements.
  */
-export function createSql(connectionString = process.env.DATABASE_URL): Sql {
+export function createSql(
+  connectionString = process.env.DATABASE_URL,
+  options: { max?: number } = {},
+): Sql {
   if (!connectionString) {
     throw new Error('DATABASE_URL is not set — point it at your Postgres/Supabase database.');
   }
@@ -19,7 +22,7 @@ export function createSql(connectionString = process.env.DATABASE_URL): Sql {
   return postgres(connectionString, {
     ssl: sslDisabled ? false : 'require',
     prepare: false,
-    max: 5,
+    max: options.max ?? 5,
     onnotice: () => {}, // quiet the NOTICE chatter from DDL
   });
 }
