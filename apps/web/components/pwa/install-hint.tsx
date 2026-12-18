@@ -65,17 +65,17 @@ export function InstallHint() {
   if (hidden || (!deferred && !showIosHint)) return null;
 
   return (
-    <div className="fixed inset-x-3 bottom-3 z-50 mx-auto flex max-w-[440px] items-center gap-3 rounded-[12px] border border-line bg-surface px-4 py-3 shadow-none md:left-auto md:right-4 md:mx-0">
+    <div className="fixed inset-x-3 bottom-[68px] z-50 md:bottom-3 mx-auto flex max-w-[440px] items-center gap-3 rounded border border-line bg-surface px-4 py-3 shadow-none md:left-auto md:right-4 md:mx-0">
       {deferred ? (
         <>
           <Download size={18} className="flex-none text-accent" />
-          <span className="min-w-0 flex-1 text-[13px] font-medium text-ink">
+          <span className="min-w-0 flex-1 text-[14px] font-medium text-ink">
             Install AWN Resale for one-tap, full-screen access.
           </span>
           <button
             type="button"
             onClick={install}
-            className="flex-none rounded-[8px] bg-accent px-[14px] py-[8px] font-display text-[13px] font-semibold text-white"
+            className="flex-none rounded bg-accent px-[14px] py-[8px] font-display text-[14px] font-semibold text-white"
           >
             Install
           </button>
@@ -83,7 +83,7 @@ export function InstallHint() {
       ) : (
         <>
           <Share size={18} className="flex-none text-accent" />
-          <span className="min-w-0 flex-1 text-[13px] font-medium text-ink">
+          <span className="min-w-0 flex-1 text-[14px] font-medium text-ink">
             Install this app: tap <b>Share</b>, then <b>Add to Home Screen</b>.
           </span>
         </>

@@ -62,7 +62,7 @@ export function IssueAdjustCredit({
         >
           <FocusFlow order={['mode', 'amount', 'note', 'submit']} className="card">
             <div style={{ width: 380, maxWidth: '90vw', padding: 20 }} onClick={(e) => e.stopPropagation()}>
-              <h2 style={{ fontSize: 15, fontWeight: 600, marginBottom: 14 }}>Issue / adjust credit</h2>
+              <h2 style={{ fontSize: 14, fontWeight: 600, marginBottom: 14 }}>Issue / adjust credit</h2>
               {err && <div className="err">{err}</div>}
               <div style={{ marginBottom: 14 }}>
                 <SegGroup stopId="mode" ariaLabel="Adjustment type" value={mode} onSelect={setMode}

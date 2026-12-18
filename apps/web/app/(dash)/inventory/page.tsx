@@ -1,12 +1,14 @@
 import { listInventory } from '@/lib/server/queries';
 import { DashHeader } from '@/components/shell/dash-header';
+import { SectionTabs } from '@/components/shell/section-tabs';
 import { InventoryTable } from '@/components/inventory/inventory-table';
 
 export default async function InventoryPage() {
   const items = await listInventory();
 
   return (
-    <div className="mx-auto w-full max-w-[1080px] px-4 py-7 md:px-12 md:pb-14 md:pt-10">
+    <div className="page">
+      <SectionTabs section="inventory" />
       <DashHeader eyebrow="Dashboard" title="Inventory" sub="Everything taken in, with its listing price and channel" />
       <InventoryTable items={items} />
       <p className="hint" style={{ marginTop: 12 }}>

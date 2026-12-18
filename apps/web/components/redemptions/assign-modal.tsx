@@ -59,8 +59,8 @@ export function AssignModal({
     >
       <div className="card" style={{ width: '100%', maxWidth: 420, padding: 20 }} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 4 }}>
-          <h3 style={{ fontFamily: 'var(--ui)', fontWeight: 700, fontSize: 17 }}>Assign redemption</h3>
-          <button className="link" style={{ fontSize: 13 }} onClick={onClose}>Cancel</button>
+          <h3 style={{ fontFamily: 'var(--ui)', fontWeight: 700, fontSize: 16 }}>Assign redemption</h3>
+          <button className="link" style={{ fontSize: 14 }} onClick={onClose}>Cancel</button>
         </div>
         <p className="sub" style={{ marginBottom: 14 }}>
           <b className="num" style={{ color: 'var(--accent)' }}>{formatCents(item.amountCents)}</b> rung on Square — who redeemed it?

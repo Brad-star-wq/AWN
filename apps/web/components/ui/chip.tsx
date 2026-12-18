@@ -24,7 +24,7 @@ export function Chip({
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-[10px] border-[1.5px] px-4 py-[9px] text-sm font-bold transition-colors ${state} ${className}`}
+      className={`rounded border-[1.5px] px-4 py-[9px] text-sm font-bold transition-colors ${state} ${className}`}
     >
       {children}
     </button>

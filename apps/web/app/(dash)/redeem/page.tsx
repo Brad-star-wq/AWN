@@ -8,7 +8,7 @@ export default async function RedeemPage({ searchParams }: { searchParams: Promi
   const { customer } = await searchParams;
   const initial = customer ? await getCustomerPick(customer) : null;
   return (
-    <div className="mx-auto w-full max-w-[1080px] px-4 py-7 md:px-12 md:pb-14 md:pt-10">
+    <div className="page">
       <DashHeader
         eyebrow="Dashboard"
         title="Redeem store credit"

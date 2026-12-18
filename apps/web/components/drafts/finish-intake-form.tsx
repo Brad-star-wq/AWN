@@ -140,7 +140,7 @@ export function FinishIntakeForm({ draft, asPage = false, onClose, options }: { 
           <span className="flex h-14 w-14 items-center justify-center rounded-full bg-accent-soft text-accent"><Check size={28} /></span>
           <div className="mt-2 font-display text-lg font-semibold">{payout === 'store_credit' ? 'Credit issued' : 'Cash buy logged'}</div>
           <div className="sub">New balance</div>
-          <div className="num text-[26px] font-extrabold text-accent">{formatCents(savedBalance)}</div>
+          <div className="num text-[16px] font-bold text-accent">{formatCents(savedBalance)}</div>
           <div className="mt-5 flex gap-2">
             <button type="button" className="btn primary" onClick={resetForNext}>New intake</button>
             <button type="button" className="btn" onClick={() => router.push('/drafts')}>Go to Drafts</button>
@@ -157,7 +157,7 @@ export function FinishIntakeForm({ draft, asPage = false, onClose, options }: { 
           {err && <div className="err">{err}</div>}
 
           {mode === 'intake' && (
-            <div className="mb-5 rounded-[10px] border border-line p-4">
+            <div className="mb-5 rounded border border-line p-4">
               <CustomerCombobox value={sel} onChange={handleSel} />
               <Field label="Phone (optional)"><input data-stop="phone" enterKeyHint="next" value={phone} placeholder="(555) 555-0100" onChange={(e) => onPhone(e.target.value)} className="finp" /></Field>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -183,9 +183,9 @@ export function FinishIntakeForm({ draft, asPage = false, onClose, options }: { 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="List price"><MoneyField cents={listCents} onCents={setListCents} stopId="list" isLast /></Field>
             <Field label="Quantity">
-              <div className="inline-flex items-center overflow-hidden rounded-[8px] border border-line">
+              <div className="inline-flex items-center overflow-hidden rounded border border-line">
                 <button type="button" className="h-[42px] w-10 text-lg text-ink-soft" onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Decrease">−</button>
-                <span className="num w-[46px] text-center text-base font-extrabold">{qty}</span>
+                <span className="num w-[46px] text-center text-base font-bold">{qty}</span>
                 <button type="button" className="h-[42px] w-10 text-lg text-ink-soft" onClick={() => setQty((q) => q + 1)} aria-label="Increase">+</button>
               </div>
             </Field>
@@ -206,15 +206,15 @@ export function FinishIntakeForm({ draft, asPage = false, onClose, options }: { 
               previews them; on save they are not uploaded. Wire onChange +
               upload here when a bucket lands. */}
           <PhotoPicker />
-          <div className="rounded-[10px] bg-ink p-[16px_18px] text-white">
+          <div className="rounded bg-ink p-[16px_18px] text-white">
             <MarginRow l="Cost" v={cost != null ? formatCents(cost) : '—'} />
             <div className="my-1 h-px" style={{ background: '#37465a' }} />
             <MarginRow l="List price" v={listCents != null ? formatCents(listCents) : '—'} />
             <div className="my-1 h-px" style={{ background: '#37465a' }} />
             <MarginRow l="Margin" v={marginPct != null ? `${marginPct >= 0 ? '+' : ''}${marginPct.toFixed(1)}%` : '—'} accent />
           </div>
-          <button type="button" data-stop="online" className="flex items-center justify-between rounded-[9px] border border-line p-[13px_15px]" onClick={() => setOnline((o) => !o)} aria-pressed={online}>
-            <span className="text-left"><span className="block font-display text-[13.5px] font-semibold">List online</span><span className="text-[11.5px] text-muted">Space toggles · Enter continues</span></span>
+          <button type="button" data-stop="online" className="flex items-center justify-between rounded border border-line p-[13px_15px]" onClick={() => setOnline((o) => !o)} aria-pressed={online}>
+            <span className="text-left"><span className="block font-display text-[14px] font-semibold">List online</span><span className="text-[12px] text-muted">Space toggles · Enter continues</span></span>
             <span className="relative h-6 w-[42px] flex-none rounded-full transition-colors" style={{ background: online ? 'var(--accent)' : 'var(--line)' }}>
               <span className="absolute top-[3px] h-[18px] w-[18px] rounded-full bg-white transition-all" style={{ left: online ? 21 : 3 }} />
             </span>
@@ -222,17 +222,17 @@ export function FinishIntakeForm({ draft, asPage = false, onClose, options }: { 
 
           {mode === 'intake' ? (
             <button type="button" data-stop="submit" data-primary="true" aria-disabled={!intakeValid || pending} disabled={pending}
-              className="flex items-center justify-center gap-2 rounded-[9px] bg-accent p-[14px] font-display text-[14.5px] font-semibold text-white"
+              className="flex items-center justify-center gap-2 rounded bg-accent p-[14px] font-display text-[14px] font-semibold text-white"
               style={{ opacity: !intakeValid || pending ? 0.5 : 1 }} onClick={() => intakeValid && !pending && saveIntake()}>
               {pending ? 'Saving…' : payout === 'store_credit' ? 'Save & issue credit' : 'Save & log cash'}
             </button>
           ) : (
             <>
               <button type="button" data-stop="submit" data-primary="true" disabled={pending}
-                className="flex items-center justify-center gap-2 rounded-[9px] bg-accent p-[14px] font-display text-[14.5px] font-semibold text-white disabled:opacity-60" onClick={pushToSquare}>
+                className="flex items-center justify-center gap-2 rounded bg-accent p-[14px] font-display text-[14px] font-semibold text-white disabled:opacity-60" onClick={pushToSquare}>
                 Push to Square <ArrowUp size={16} strokeWidth={2.2} />
               </button>
-              <button type="button" className="rounded-[9px] p-[12px] font-display text-[13.5px] font-semibold text-ink-soft hover:bg-accent-soft disabled:opacity-60" disabled={pending} onClick={saveDraft}>
+              <button type="button" className="rounded p-[12px] font-display text-[14px] font-semibold text-ink-soft hover:bg-accent-soft disabled:opacity-60" disabled={pending} onClick={saveDraft}>
                 {pending ? 'Saving…' : 'Save draft'}
               </button>
             </>
@@ -247,7 +247,7 @@ export function FinishIntakeForm({ draft, asPage = false, onClose, options }: { 
 function Shell({ asPage, onClose, title, ctx, children }: { asPage: boolean; onClose?: () => void; title?: string; ctx?: string; children: React.ReactNode }) {
   const header = title ? (
     <div className="flex items-center gap-3 border-b border-line px-5 py-4">
-      <span className="font-display text-[15px] font-semibold">{title}</span>
+      <span className="font-display text-[14px] font-semibold">{title}</span>
       {ctx ? <span className="sub hidden sm:inline">{ctx}</span> : null}
       {onClose ? <button type="button" onClick={onClose} className="ml-auto text-ink-soft" aria-label="Close"><X size={20} /></button> : null}
     </div>
@@ -267,5 +267,5 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   return <div className="mb-[13px]"><div className="flabel mb-[5px]">{label}</div>{children}</div>;
 }
 function MarginRow({ l, v, accent }: { l: string; v: string; accent?: boolean }) {
-  return <div className="flex items-center justify-between py-1.5"><span className="font-display text-[12.5px] font-medium" style={{ color: '#9aa6b4' }}>{l}</span><span className="num text-base font-extrabold" style={accent ? { color: '#7fb8a3' } : undefined}>{v}</span></div>;
+  return <div className="flex items-center justify-between py-1.5"><span className="font-display text-[12px] font-medium" style={{ color: '#9aa6b4' }}>{l}</span><span className="num text-base font-bold" style={accent ? { color: '#7fb8a3' } : undefined}>{v}</span></div>;
 }

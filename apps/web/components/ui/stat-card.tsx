@@ -20,10 +20,10 @@ export function StatCard({
         dark ? 'border-ink bg-ink' : 'border-line bg-surface'
       }`}
     >
-      <div className={`text-[12.5px] font-semibold ${dark ? 'text-[#9aa6c2]' : 'text-muted'}`}>
+      <div className={`text-[12px] font-semibold ${dark ? 'text-[#9aa6c2]' : 'text-muted'}`}>
         {label}
       </div>
-      <div className={`mt-[11px] font-display text-[30px] font-extrabold tabular-nums ${valueColor}`}>
+      <div className={`mt-[11px] font-display text-[16px] font-bold tabular-nums ${valueColor}`}>
         {value}
       </div>
     </div>

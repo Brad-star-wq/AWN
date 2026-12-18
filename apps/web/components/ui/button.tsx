@@ -13,8 +13,8 @@ const VARIANTS: Record<Variant, string> = {
 };
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-[13px] font-display font-bold ' +
-  'px-6 py-3 text-[15px] cursor-pointer transition-colors disabled:opacity-55 ' +
+  'inline-flex items-center justify-center gap-2 rounded font-display font-bold ' +
+  'px-6 py-3 text-[14px] cursor-pointer transition-colors disabled:opacity-55 ' +
   'disabled:cursor-not-allowed';
 
 type CommonProps = { variant?: Variant; className?: string; children: React.ReactNode };

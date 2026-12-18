@@ -38,7 +38,8 @@ export async function searchCustomersAction(query: string): Promise<CustomerPick
 export type ActionResult<T = unknown> = ({ ok: true } & T) | { ok: false; error: string };
 
 function refreshAll() {
-  revalidatePath('/');
+  revalidatePath('/reports');
+  revalidatePath('/store');
   revalidatePath('/customers');
   revalidatePath('/drafts');
   revalidatePath('/inventory');

@@ -4,6 +4,7 @@ import { getEndOfDay } from '@/lib/server/queries';
 import { formatCentsShort, formatCents } from '@/lib/money';
 import { MarkReviewed } from '@/components/eod/mark-reviewed';
 import { DashHeader } from '@/components/shell/dash-header';
+import { SectionTabs } from '@/components/shell/section-tabs';
 import { dateLong } from '@/lib/format';
 
 export default async function EndOfDayPage() {
@@ -11,8 +12,9 @@ export default async function EndOfDayPage() {
   const attention = eod.unmatched.length + eod.negativeBalances.length;
 
   return (
-    <div className="mx-auto w-full max-w-[1080px] px-4 py-7 md:px-12 md:pb-14 md:pt-10">
-      <DashHeader eyebrow="Dashboard" title="End of day" sub={dateLong()} />
+    <div className="page">
+      <SectionTabs section="reports" />
+      <DashHeader title="End of day" sub={dateLong()} />
       <div className="grid4">
         <div className="stat"><div className="k">Credit given</div><div className="v num">{formatCentsShort(eod.givenCents)}</div></div>
         <div className="stat"><div className="k">Credit redeemed</div><div className="v num pos">{formatCentsShort(eod.usedCents)}</div></div>

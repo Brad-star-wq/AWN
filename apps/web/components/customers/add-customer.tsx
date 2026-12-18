@@ -40,7 +40,7 @@ export function AddCustomer() {
         >
           <FocusFlow order={['name', 'phone', 'submit']} className="card" >
             <div style={{ width: 380, maxWidth: '90vw', padding: 20 }} onClick={(e) => e.stopPropagation()}>
-              <h2 style={{ fontSize: 15, fontWeight: 600, marginBottom: 14 }}>Add customer</h2>
+              <h2 style={{ fontSize: 14, fontWeight: 600, marginBottom: 14 }}>Add customer</h2>
               {err && <div className="err">{err}</div>}
               <div className="field">
                 <label>Name</label>

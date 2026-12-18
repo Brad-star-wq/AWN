@@ -1,22 +1,15 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, Nunito_Sans } from 'next/font/google';
+import { Inter } from 'next/font/google';
 import './globals.css';
 import { RegisterSW } from '@/components/pwa/register-sw';
 
-// Locked redesign type (Coastal Slate): Inter carries UI, headings, labels,
-// buttons; Nunito Sans carries body text and every numeral (tabular). The CSS
-// var names stay `--font-display` / `--font-body` so existing `font-display`
-// utilities keep resolving — only the typeface behind them changed.
+// Slate type (spec §2): Inter carries everything, with tabular numerals on
+// figures. The CSS var stays `--font-display` so existing `font-display`
+// utilities keep resolving.
 const display = Inter({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
   variable: '--font-display',
-  display: 'swap',
-});
-const body = Nunito_Sans({
-  subsets: ['latin'],
-  weight: ['400', '600', '700', '800'],
-  variable: '--font-body',
   display: 'swap',
 });
 
@@ -44,15 +37,15 @@ export const metadata: Metadata = {
   },
 };
 
-// themeColor lives on the viewport export in Next 14 — the ink token, so the
-// installed app's status bar / chrome matches the shell instead of white.
+// themeColor lives on the viewport export — the surface token, matching the
+// white top bar of the shell.
 export const viewport: Viewport = {
-  themeColor: '#2c353f',
+  themeColor: '#FFFFFF',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable}`}>
+    <html lang="en" className={display.variable}>
       <body>
         {children}
         <RegisterSW />

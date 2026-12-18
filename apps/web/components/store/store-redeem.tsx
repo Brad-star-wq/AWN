@@ -59,7 +59,7 @@ export function StoreRedeem({ customer }: { customer: CustomerPick }) {
   if (done && cancelled) {
     return (
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 24, textAlign: 'center', gap: 8 }}>
-        <div style={{ fontFamily: 'var(--ui)', fontWeight: 600, fontSize: 18 }}>Redemption cancelled</div>
+        <div style={{ fontFamily: 'var(--ui)', fontWeight: 600, fontSize: 16 }}>Redemption cancelled</div>
         <div className="sub">Nothing was deducted from {customer.displayName}’s credit.</div>
         <button className="pri" style={{ maxWidth: 240, marginTop: 18 }} onClick={() => router.push('/store')}>Done</button>
       </div>
@@ -73,13 +73,13 @@ export function StoreRedeem({ customer }: { customer: CustomerPick }) {
         <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'var(--accent-soft)', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Check size={28} />
         </div>
-        <div style={{ fontFamily: 'var(--ui)', fontWeight: 600, fontSize: 18, marginTop: 6 }}>
+        <div style={{ fontFamily: 'var(--ui)', fontWeight: 600, fontSize: 16, marginTop: 6 }}>
           {matched ? `Redeemed ${formatCents(done.amountCents)}` : `Holding ${formatCents(done.amountCents)}`}
         </div>
         <div className="sub">
           {matched ? `${customer.displayName}’s balance is now` : `${customer.displayName}’s balance stays at`}
         </div>
-        <div className="num" style={{ fontSize: 26, fontWeight: 800, color: 'var(--accent)' }}>{formatCents(done.balanceCents)}</div>
+        <div className="num" style={{ fontSize: 16, fontWeight: 700, color: 'var(--accent)' }}>{formatCents(done.balanceCents)}</div>
         {matched ? (
           <div className="instruction" style={{ maxWidth: 320, marginTop: 16, textAlign: 'left' }}>
             Matched to the <b>{formatCents(done.amountCents)}</b> payment already rung on Square. Nothing else to do.
@@ -92,7 +92,7 @@ export function StoreRedeem({ customer }: { customer: CustomerPick }) {
         {error && <div className="err">{error}</div>}
         <button className="pri" style={{ maxWidth: 240, marginTop: 8 }} onClick={() => router.push('/store')}>Done</button>
         {!matched && done.holdId && (
-          <button className="link" style={{ fontSize: 13, marginTop: 6 }} disabled={busy} onClick={cancelHold}>
+          <button className="link" style={{ fontSize: 14, marginTop: 6 }} disabled={busy} onClick={cancelHold}>
             {busy ? 'Cancelling…' : 'Cancel this redemption'}
           </button>
         )}
@@ -104,10 +104,10 @@ export function StoreRedeem({ customer }: { customer: CustomerPick }) {
   const held = customer.heldCents ?? 0;
   const balance = Math.max(0, customer.balanceCents - held);
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
       <div className="bar" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 16, background: 'var(--surface)', borderBottom: '1px solid var(--line)' }}>
-        <span style={{ fontFamily: 'var(--ui)', fontWeight: 600, fontSize: 15 }}>Redeem credit</span>
-        <button className="link" style={{ fontSize: 13 }} onClick={() => router.push('/store')}>Cancel</button>
+        <span style={{ fontFamily: 'var(--ui)', fontWeight: 600, fontSize: 14 }}>Redeem credit</span>
+        <button className="link" style={{ fontSize: 14 }} onClick={() => router.push('/store')}>Cancel</button>
       </div>
 
       <div style={{ flex: 1, padding: '16px 16px 0' }}>

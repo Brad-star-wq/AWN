@@ -10,7 +10,7 @@ export default async function SettingsPage() {
   const intakeOptions = await getIntakeOptions();
 
   return (
-    <div className="mx-auto w-full max-w-[1080px] px-4 py-7 md:px-12 md:pb-14 md:pt-10">
+    <div className="page">
       <DashHeader eyebrow="Dashboard" title="Settings" />
       <div className="formwrap">
       <div className="card" style={{ marginBottom: 16 }}>

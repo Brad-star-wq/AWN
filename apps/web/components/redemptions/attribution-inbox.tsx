@@ -22,7 +22,7 @@ export function AttributionInbox({
   variant = 'banner',
 }: {
   initial: RedemptionQueueItem[];
-  variant?: 'banner' | 'badge';
+  variant?: 'banner' | 'badge' | 'bar';
 }) {
   const queue = useAttributionQueue(initial);
   const router = useRouter();
@@ -74,11 +74,11 @@ export function AttributionInbox({
         {items.map((it) => {
           const w = waited(it.createdAt);
           return (
-            <div key={it.id} className="row" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <span className="num" style={{ fontWeight: 800, color: 'var(--accent)', minWidth: 72 }}>
+            <div key={it.id} className="row" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', paddingLeft: 0, paddingRight: 0 }}>
+              <span className="num" style={{ fontWeight: 700, color: 'var(--accent)', minWidth: 72 }}>
                 {formatCents(it.amountCents)}
               </span>
-              <span className="sub" style={{ flex: 1 }}>
+              <span className="sub" style={{ flex: '1 1 140px' }}>
                 {activityTime(it.createdAt)}
                 {it.locationId ? ` · ${it.locationId}` : ''}
                 {' · '}
@@ -88,19 +88,19 @@ export function AttributionInbox({
               </span>
               {dismissArmed === it.id ? (
                 <>
-                  <button className="btn" style={{ padding: '8px 12px' }} onClick={() => setDismissArmed(null)} disabled={dismissing === it.id}>
+                  <button className="btn" onClick={() => setDismissArmed(null)} disabled={dismissing === it.id}>
                     Keep
                   </button>
-                  <button className="btn" style={{ padding: '8px 12px', color: 'var(--warn)' }} onClick={() => dismiss(it.id)} disabled={dismissing === it.id}>
+                  <button className="btn" style={{ color: 'var(--danger)', borderColor: 'var(--danger-line)' }} onClick={() => dismiss(it.id)} disabled={dismissing === it.id}>
                     {dismissing === it.id ? 'Dismissing…' : 'Yes, dismiss'}
                   </button>
                 </>
               ) : (
                 <>
-                  <button className="btn" style={{ padding: '8px 12px' }} onClick={() => dismiss(it.id)} title="This payment was Venmo, Zelle, a check, etc. — not store credit">
+                  <button className="btn" onClick={() => dismiss(it.id)} title="This payment was Venmo, Zelle, a check, etc. — not store credit">
                     Not store credit
                   </button>
-                  <button className="pri" style={{ width: 'auto', padding: '8px 14px' }} onClick={() => setAssigning(it)}>
+                  <button className="btn primary" onClick={() => setAssigning(it)}>
                     Assign to customer
                   </button>
                 </>
@@ -115,6 +115,36 @@ export function AttributionInbox({
   const modal = assigning ? (
     <AssignModal item={assigning} onClose={() => setAssigning(null)} onDone={onAssigned} />
   ) : null;
+
+  // Top-bar variant (the shell): a compact warning-tone button, visible on
+  // every screen, that opens the queue in a panel. Nothing renders when the
+  // queue is empty.
+  if (variant === 'bar') {
+    if (count === 0) return null;
+    return (
+      <>
+        <button className="queue-btn" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+          <Bell size={16} />
+          {count} to assign
+        </button>
+        {open && (
+          <>
+            <div style={{ position: 'fixed', inset: 0, zIndex: 39 }} onClick={() => setOpen(false)} />
+            <div className="queue-pop" role="dialog" aria-label="Redemptions to assign">
+              <div style={{ fontWeight: 600 }}>
+                {count} redemption{count === 1 ? '' : 's'} to assign
+              </div>
+              <div className="sub" style={{ marginTop: 2 }}>
+                Rung on Square as “Other”. Assign each to a customer, or dismiss it if it wasn’t store credit.
+              </div>
+              {list}
+            </div>
+          </>
+        )}
+        {modal}
+      </>
+    );
+  }
 
   if (variant === 'badge') {
     if (count === 0) return null;
@@ -146,11 +176,11 @@ export function AttributionInbox({
         style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, background: 'none', border: 0, cursor: 'pointer', textAlign: 'left' }}
       >
         <Bell size={18} className="text-accent" />
-        <span style={{ fontFamily: 'var(--ui)', fontWeight: 800, fontSize: 15 }}>
+        <span style={{ fontFamily: 'var(--ui)', fontWeight: 700, fontSize: 14 }}>
           {count} redemption{count === 1 ? '' : 's'} to assign
         </span>
         {agingCount > 0 ? (
-          <span style={{ marginLeft: 6, fontSize: 12.5, fontWeight: 600, color: 'var(--warn)' }}>
+          <span style={{ marginLeft: 6, fontSize: 12, fontWeight: 600, color: 'var(--warn)' }}>
             · {agingCount} waiting &gt;30m
           </span>
         ) : (

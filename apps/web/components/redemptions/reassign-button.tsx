@@ -29,7 +29,7 @@ export function ReassignButton({ redemptionId }: { redemptionId: string }) {
       <button className="link" style={{ fontSize: 12 }} onClick={run} disabled={busy} title="Wrong customer? Return the credit and re-queue">
         {busy ? 'Reassigning…' : 'Reassign'}
       </button>
-      {error ? <span className="err" style={{ fontSize: 11 }}>{error}</span> : null}
+      {error ? <span className="err" style={{ fontSize: 12 }}>{error}</span> : null}
     </span>
   );
 }

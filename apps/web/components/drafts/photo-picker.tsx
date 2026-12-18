@@ -67,10 +67,10 @@ export function PhotoPicker({ onChange }: { onChange?: (files: File[]) => void }
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
-        className="w-full cursor-pointer rounded-[10px] border border-dashed border-line p-[22px] text-center transition-colors hover:bg-accent-soft"
+        className="w-full cursor-pointer rounded border border-dashed border-line p-[22px] text-center transition-colors hover:bg-accent-soft"
       >
         <Upload size={24} strokeWidth={1.8} className="mx-auto text-faint" />
-        <div className="mt-2 font-display text-[13px] font-semibold">Add photos</div>
+        <div className="mt-2 font-display text-[14px] font-semibold">Add photos</div>
         <div className="mt-1 text-[12px] text-muted">Click to upload — pick several at once</div>
       </button>
 
@@ -78,7 +78,7 @@ export function PhotoPicker({ onChange }: { onChange?: (files: File[]) => void }
         <>
           <div className="mt-3 grid grid-cols-3 gap-2">
             {items.map((it) => (
-              <div key={it.id} className="relative aspect-square overflow-hidden rounded-[8px] border border-line">
+              <div key={it.id} className="relative aspect-square overflow-hidden rounded border border-line">
                 {/* Object-URL preview of a not-yet-uploaded File — next/image can't help here. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={it.url} alt={it.file.name} className="h-full w-full object-cover" />

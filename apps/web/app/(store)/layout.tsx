@@ -1,23 +1,14 @@
-// In-store mode shell: a single mobile column, full-bleed on a phone and
-// centred in a soft frame on larger screens. No dashboard sidebar — store mode
-// is the one-handed, tap-first surface (walkthrough Part 2). Routes are gated by
-// the same auth middleware as the rest of the app.
+import { AppShell } from '@/components/shell/app-shell';
+
+// The counter screens (customer lookup, buy, redeem) live in the same shell as
+// everything else now. Until each is rebuilt to the new layout they keep their
+// single-column form, centred, so they still work one-handed on a phone.
+export const dynamic = 'force-dynamic';
+
 export default function StoreLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div style={{ minHeight: '100vh', background: '#d9dde1', display: 'flex', justifyContent: 'center' }}>
-      <div
-        style={{
-          width: '100%',
-          maxWidth: 420,
-          minHeight: '100vh',
-          background: 'var(--canvas)',
-          display: 'flex',
-          flexDirection: 'column',
-          color: 'var(--ink)',
-        }}
-      >
-        {children}
-      </div>
-    </div>
+    <AppShell>
+      <div className="store-col">{children}</div>
+    </AppShell>
   );
 }

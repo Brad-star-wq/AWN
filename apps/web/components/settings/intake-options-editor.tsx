@@ -56,7 +56,7 @@ export function IntakeOptionsEditor({ initial }: { initial: IntakeOptions }) {
         {opts.categories.map((cat) => {
           const c = opts.byCategory[cat] ?? { brands: [], conditions: [], sizes: [], colors: [] };
           return (
-            <div key={cat} className="rounded-[10px] border border-line p-4" style={{ marginTop: 14 }}>
+            <div key={cat} className="rounded border border-line p-4" style={{ marginTop: 14 }}>
               <div className="eyebrow" style={{ marginBottom: 10 }}>{cat}</div>
               <OptionList label="Brands" values={c.brands} pending={pending} onAdd={(v) => add('brand', cat, v)} onRemove={(v) => remove('brand', cat, v)} />
               <OptionList label="Conditions" values={c.conditions} pending={pending} onAdd={(v) => add('condition', cat, v)} onRemove={(v) => remove('condition', cat, v)} />
@@ -96,7 +96,7 @@ function OptionList({
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
         {values.length === 0 && <span className="sub">None yet.</span>}
         {values.map((v) => (
-          <span key={v} className="inline-flex items-center gap-1 rounded-[8px] border border-line px-[10px] py-[5px] text-[13px] font-medium">
+          <span key={v} className="inline-flex items-center gap-1 rounded border border-line px-[10px] py-[5px] text-[14px] font-medium">
             {v}
             <button type="button" aria-label={`Remove ${v}`} disabled={pending} onClick={() => onRemove(v)} className="text-ink-soft hover:text-ink">
               <X size={13} />

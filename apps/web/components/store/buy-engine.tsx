@@ -155,22 +155,22 @@ export function BuyEngine({ customer }: { customer: CustomerPick }) {
         <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'var(--accent-soft)', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Check size={28} />
         </div>
-        <div style={{ fontFamily: 'var(--ui)', fontWeight: 600, fontSize: 18, marginTop: 6 }}>
+        <div style={{ fontFamily: 'var(--ui)', fontWeight: 600, fontSize: 16, marginTop: 6 }}>
           {done.method === 'store_credit' ? `Loaded ${formatCents(payoutCents)} store credit` : `Logged ${formatCents(payoutCents)} cash buy`}
         </div>
         <div className="sub">{customer.displayName}’s balance is now</div>
-        <div className="num" style={{ fontSize: 26, fontWeight: 800, color: 'var(--accent)' }}>{formatCents(done.balanceCents)}</div>
+        <div className="num" style={{ fontSize: 16, fontWeight: 700, color: 'var(--accent)' }}>{formatCents(done.balanceCents)}</div>
         <button className="pri" style={{ maxWidth: 240, marginTop: 18 }} onClick={() => router.push('/store')}>Next customer</button>
       </div>
     );
   }
 
   return (
-    <div ref={rootRef} onKeyDown={onShortcut} style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+    <div ref={rootRef} onKeyDown={onShortcut} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
       {/* header */}
       <div className="bar" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 16, background: 'var(--surface)', borderBottom: '1px solid var(--line)' }}>
-        <span style={{ fontFamily: 'var(--ui)', fontWeight: 600, fontSize: 15 }}>Buy from seller</span>
-        <button className="link" style={{ fontSize: 13 }} onClick={() => router.push('/store')}>Cancel</button>
+        <span style={{ fontFamily: 'var(--ui)', fontWeight: 600, fontSize: 14 }}>Buy from seller</span>
+        <button className="link" style={{ fontSize: 14 }} onClick={() => router.push('/store')}>Cancel</button>
       </div>
 
       {/* scroll area — the receipt */}
@@ -225,8 +225,8 @@ export function BuyEngine({ customer }: { customer: CustomerPick }) {
                     <SlotCard key={i} idx={i} slot={slot} category={line.category}
                       onPatch={(p) => patchSlot(line.id, i, p)} />
                   ))}
-                  <div className="batch" style={{ marginTop: 4, display: 'flex', alignItems: 'center', gap: 10, border: '1px dashed var(--line)', borderRadius: 9, padding: 13 }}>
-                    <span style={{ fontFamily: 'var(--ui)', fontWeight: 600, fontSize: 13, color: 'var(--ink-soft)' }}>
+                  <div className="batch" style={{ marginTop: 4, display: 'flex', alignItems: 'center', gap: 10, border: '1px dashed var(--line)', borderRadius: 4, padding: 13 }}>
+                    <span style={{ fontFamily: 'var(--ui)', fontWeight: 600, fontSize: 14, color: 'var(--ink-soft)' }}>
                       Or set one total for all {lineCount(line)} on the line price above.
                     </span>
                   </div>
@@ -300,7 +300,7 @@ function SlotCard({ idx, slot, category, onPatch }: { idx: number; slot: Slot; c
           <input style={{ border: 0, outline: 'none', fontFamily: 'var(--ui)', fontWeight: 600, width: '100%', background: 'transparent' }}
             placeholder={`Item ${idx + 1} — add name`} value={slot.name} onChange={(e) => onPatch({ name: e.target.value })} />
         </div>
-        <input className="num" style={{ width: 64, textAlign: 'right', border: 0, outline: 'none', fontWeight: 800, background: 'transparent' }}
+        <input className="num" style={{ width: 64, textAlign: 'right', border: 0, outline: 'none', fontWeight: 700, background: 'transparent' }}
           inputMode="decimal" placeholder="$ —" defaultValue={slot.priceCents != null ? (slot.priceCents / 100).toString() : ''}
           onBlur={(e) => { const v = parseFloat(e.target.value); onPatch({ priceCents: Number.isFinite(v) ? Math.round(v * 100) : null }); }} />
         <Camera size={20} style={{ color: 'var(--faint)', flex: 'none' }} aria-label="Add photo (later)" />

@@ -53,7 +53,7 @@ export function RedeemFlow({ initial }: { initial: CustomerPick | null }) {
   if (!customer) {
     return (
       <div className="card p-4 md:p-6">
-        <div className="rounded-[10px] border border-line p-4">
+        <div className="rounded border border-line p-4">
           <p className="sub mb-3">Pick the customer redeeming credit.</p>
           <CustomerCombobox value={sel} onChange={onPick} />
           {sel.kind === 'new' && (
@@ -103,9 +103,9 @@ export function RedeemFlow({ initial }: { initial: CustomerPick | null }) {
   return (
     <div className="card p-4 md:p-6">
       {/* balance header */}
-      <div className="flex items-center justify-between rounded-[10px] border border-line p-4">
+      <div className="flex items-center justify-between rounded border border-line p-4">
         <div>
-          <div className="font-display text-[15px] font-semibold">
+          <div className="font-display text-[14px] font-semibold">
             {customer.displayName}
             <span className="badge tracked" style={{ marginLeft: 6 }}>Tracked</span>
           </div>
@@ -113,7 +113,7 @@ export function RedeemFlow({ initial }: { initial: CustomerPick | null }) {
         </div>
         <div className="text-right">
           <div className="flabel">{held > 0 ? 'Available' : 'Balance'}</div>
-          <div className="num text-[22px] font-extrabold text-accent">{formatCents(balance)}</div>
+          <div className="num text-[16px] font-bold text-accent">{formatCents(balance)}</div>
           {held > 0 && <div className="sub mt-[2px]">{formatCents(held)} on hold</div>}
         </div>
       </div>
@@ -121,12 +121,12 @@ export function RedeemFlow({ initial }: { initial: CustomerPick | null }) {
       <button
         type="button"
         onClick={pickDifferent}
-        className="mt-3 inline-flex items-center gap-1 rounded-[8px] px-[10px] py-[7px] font-display text-[13px] font-semibold text-ink-soft hover:bg-accent-soft"
+        className="mt-3 inline-flex items-center gap-1 rounded px-[10px] py-[7px] font-display text-[14px] font-semibold text-ink-soft hover:bg-accent-soft"
       >
         ← Pick a different customer
       </button>
 
-      {done && <div className="mt-3 rounded-[10px] bg-accent-soft p-4 text-[13px] font-medium text-accent">{done}</div>}
+      {done && <div className="mt-3 rounded bg-accent-soft p-4 text-[14px] font-medium text-accent">{done}</div>}
       {error && <div className="err mt-3">{error}</div>}
 
       {balance <= 0 ? (
@@ -143,7 +143,7 @@ export function RedeemFlow({ initial }: { initial: CustomerPick | null }) {
             </p>
           </div>
 
-          <div className="my-4 rounded-[10px] bg-accent-soft p-4 text-[13px] leading-[1.55] text-accent">
+          <div className="my-4 rounded bg-accent-soft p-4 text-[14px] leading-[1.55] text-accent">
             At the register, take <b className="text-ink">{formatCents(draw)} as a “Store Credit” tender</b>, then put the rest on card.
             <br />
             The sale rings at full price, so tax stays correct.
@@ -153,7 +153,7 @@ export function RedeemFlow({ initial }: { initial: CustomerPick | null }) {
             type="button"
             disabled={!valid || pending}
             onClick={confirm}
-            className="flex w-full items-center justify-center gap-2 rounded-[9px] bg-accent p-[14px] font-display text-[14.5px] font-semibold text-white disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2 rounded bg-accent p-[14px] font-display text-[14px] font-semibold text-white disabled:opacity-50"
           >
             {pending ? 'Holding…' : `Hold ${formatCents(draw)} for Square`}
           </button>

@@ -1,28 +1,17 @@
-import { listCustomers, getAttributionQueue } from '@/lib/server/queries';
+import { listCustomers } from '@/lib/server/queries';
 import { StoreLookup } from '@/components/store/lookup';
-import { AttributionInbox } from '@/components/redemptions/attribution-inbox';
 
-// In-store home — customer lookup (instore-lookup-clean.html). Recent sellers
-// first (most buys are repeat). Reads the existing customer list; selection and
-// search are client-side against the same data layer.
+// Buy — starts with the customer lookup. Recent sellers first (most buys are
+// repeat). The "redemptions to assign" alert is in the top bar on every screen.
 export const dynamic = 'force-dynamic';
 
 export default async function StoreHomePage() {
-  const [customers, queue] = await Promise.all([listCustomers('all'), getAttributionQueue()]);
+  const customers = await listCustomers('all');
   // Recency-ordered: most recent activity first, then name.
   const recent = [...customers]
     .sort((a, b) => (b.lastActivity ?? '').localeCompare(a.lastActivity ?? '') || a.displayName.localeCompare(b.displayName))
     .slice(0, 12)
     .map((c) => ({ id: c.id, displayName: c.displayName, balanceCents: c.balanceCents, ...(c.phone ? { phone: c.phone } : {}) }));
 
-  return (
-    <>
-      {queue.length > 0 && (
-        <div style={{ padding: '12px 12px 0' }}>
-          <AttributionInbox initial={queue} variant="badge" />
-        </div>
-      )}
-      <StoreLookup recent={recent} />
-    </>
-  );
+  return <StoreLookup recent={recent} />;
 }

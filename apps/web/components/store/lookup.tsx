@@ -2,8 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { ChevronRight, Search, LayoutDashboard, UserPlus, ShoppingBag, ArrowUpFromLine } from 'lucide-react';
+import { ChevronRight, Search, UserPlus, ShoppingBag, ArrowUpFromLine } from 'lucide-react';
 import { searchCustomersAction, customerCreate } from '@/lib/actions';
 import { formatCents } from '@/lib/money';
 import type { CustomerPick } from '@/lib/types';
@@ -53,10 +52,9 @@ export function StoreLookup({ recent }: { recent: Recent[] }) {
   // A customer is chosen → show their balance + the two explicit actions.
   if (selected) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
-        <Header />
+      <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
         <div style={{ flex: 1, padding: '20px 16px' }}>
-          <button className="link" onClick={() => setSelected(null)} style={{ fontSize: 13, marginBottom: 18, display: 'inline-block' }}>
+          <button className="link" onClick={() => setSelected(null)} style={{ fontSize: 14, marginBottom: 18, display: 'inline-block' }}>
             ‹ Back to lookup
           </button>
           <div className="ctx" style={{ marginBottom: 20 }}>
@@ -68,7 +66,7 @@ export function StoreLookup({ recent }: { recent: Recent[] }) {
             onClick={() => router.push(`/store/buy?customer=${selected.id}`)}>
             <ShoppingBag size={18} /> Buy from {selected.displayName.split(' ')[0]}
           </button>
-          <button className="btn" style={{ width: '100%', justifyContent: 'center', padding: 14, fontSize: 15 }}
+          <button className="btn" style={{ width: '100%', justifyContent: 'center', padding: 14, fontSize: 14 }}
             onClick={() => router.push(`/store/redeem?customer=${selected.id}`)}>
             <ArrowUpFromLine size={17} /> Redeem credit
           </button>
@@ -78,8 +76,7 @@ export function StoreLookup({ recent }: { recent: Recent[] }) {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
-      <Header />
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
       <div style={{ flex: 1, padding: '16px 16px 24px' }}>
         <div className="search" style={{ width: '100%', marginLeft: 0, marginBottom: 16, padding: '11px 13px' }}>
           <Search size={16} style={{ color: 'var(--muted)' }} />
@@ -102,7 +99,7 @@ export function StoreLookup({ recent }: { recent: Recent[] }) {
               </button>
             ))}
             {list.length === 0 && (
-              <div className="row" style={{ color: 'var(--muted)', fontSize: 13 }}>
+              <div className="row" style={{ color: 'var(--muted)', fontSize: 14 }}>
                 {query.trim() ? 'No match.' : 'No customers yet — add the first.'}
               </div>
             )}
@@ -132,17 +129,6 @@ export function StoreLookup({ recent }: { recent: Recent[] }) {
           </button>
         )}
       </div>
-    </div>
-  );
-}
-
-function Header() {
-  return (
-    <div className="bar" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px', background: 'var(--surface)', borderBottom: '1px solid var(--line)' }}>
-      <span style={{ fontFamily: 'var(--ui)', fontWeight: 700, fontSize: 16 }}>AWN — Store</span>
-      <Link href="/" className="link" style={{ fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-        <LayoutDashboard size={15} /> Dashboard
-      </Link>
     </div>
   );
 }

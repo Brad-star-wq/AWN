@@ -282,6 +282,13 @@ export async function listDrafts(filter: 'all' | 'toFinish' | 'ready' = 'all'): 
   return drafts.map((d) => toDraftRow(d, names));
 }
 
+/** Items taken in but not yet pushed to the catalog — the Inventory nav badge. */
+export async function countPendingItems(): Promise<number> {
+  await requireOwner();
+  const [row] = await engine.sql`select count(*)::int as n from draft_products where status <> 'PUSHED'`;
+  return Number(row?.n ?? 0);
+}
+
 export async function listInventory(): Promise<DraftRow[]> {
   await requireOwner();
   const names = await customerNameMap();

@@ -14,7 +14,7 @@ export function ProfileMenu() {
       <button
         onClick={() => setOpen((o) => !o)}
         aria-label="Customer actions"
-        style={{ width: 36, height: 36, border: '1px solid var(--line)', borderRadius: 8, background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+        style={{ width: 36, height: 36, border: '1px solid var(--line)', borderRadius: 4, background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
       >
         <MoreVertical size={18} style={{ color: 'var(--ink-soft)' }} />
       </button>
@@ -25,10 +25,10 @@ export function ProfileMenu() {
             <button
               disabled
               title="Merge needs the ledger merge operation (engine — flagged)"
-              style={{ display: 'flex', alignItems: 'center', gap: 9, width: '100%', textAlign: 'left', background: 'none', border: 0, padding: '9px 10px', borderRadius: 7, color: 'var(--muted)', cursor: 'not-allowed', fontFamily: 'var(--ui)', fontSize: 13 }}
+              style={{ display: 'flex', alignItems: 'center', gap: 9, width: '100%', textAlign: 'left', background: 'none', border: 0, padding: '9px 10px', borderRadius: 4, color: 'var(--muted)', cursor: 'not-allowed', fontFamily: 'var(--ui)', fontSize: 14 }}
             >
               <GitMerge size={15} /> Merge customer
-              <span style={{ marginLeft: 'auto', fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em' }}>soon</span>
+              <span style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 700, }}>soon</span>
             </button>
           </div>
         </>

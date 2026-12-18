@@ -15,8 +15,8 @@ export default async function CustomersPage(props: { searchParams: Promise<{ q?:
   if (q) rows = rows.filter((r) => r.displayName.toLowerCase().includes(q) || (r.phone ?? '').toLowerCase().includes(q));
 
   return (
-    <div className="mx-auto w-full max-w-[1080px] px-4 py-7 md:px-12 md:pb-14 md:pt-10">
-      <DashHeader eyebrow="Dashboard" title="People" sub={`${rows.length} customer${rows.length === 1 ? '' : 's'}`} />
+    <div className="page">
+      <DashHeader eyebrow="Dashboard" title="Customers" sub={`${rows.length} customer${rows.length === 1 ? '' : 's'}`} />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <form className="flex-1">
@@ -39,7 +39,7 @@ export default async function CustomersPage(props: { searchParams: Promise<{ q?:
               <Avatar name={c.displayName} size="md" />
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span className="font-display" style={{ fontWeight: 600, fontSize: 14, display: 'block' }}>{c.displayName}</span>
-                <span className="sub" style={{ fontSize: 12.5 }}>{c.phone ?? 'No phone'} · {lastActivityLabel(c.lastActivity)}</span>
+                <span className="sub" style={{ fontSize: 12 }}>{c.phone ?? 'No phone'} · {lastActivityLabel(c.lastActivity)}</span>
               </span>
               <span className="num" style={{ fontWeight: 700, color: c.balanceCents > 0 ? 'var(--accent)' : 'var(--ink-soft)' }}>{formatCents(c.balanceCents)}</span>
               <ChevronRight size={15} style={{ color: 'var(--faint)' }} />

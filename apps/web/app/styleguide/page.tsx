@@ -32,7 +32,7 @@ export default function StyleguidePage() {
   return (
     <div style={{ background: 'var(--canvas)', minHeight: '100vh', padding: '40px 48px' }}>
       <div style={{ maxWidth: 980, margin: '0 auto' }}>
-        <h1 style={{ fontFamily: 'var(--ui)', fontSize: 26, fontWeight: 600, letterSpacing: '-0.02em' }}>
+        <h1 style={{ fontFamily: 'var(--ui)', fontSize: 16, fontWeight: 600, }}>
           Coastal Slate — design tokens
         </h1>
         <p className="sub" style={{ marginTop: 6, marginBottom: 32 }}>
@@ -45,8 +45,8 @@ export default function StyleguidePage() {
               <div key={s.name} className="card" style={{ overflow: 'hidden' }}>
                 <div style={{ background: `var(${s.var})`, height: 64, borderBottom: '1px solid var(--line)' }} />
                 <div className="pad" style={{ padding: '10px 12px' }}>
-                  <div style={{ fontFamily: 'var(--ui)', fontWeight: 600, fontSize: 13 }}>{s.name}</div>
-                  <div className="sub" style={{ fontSize: 11.5 }}>{s.note}</div>
+                  <div style={{ fontFamily: 'var(--ui)', fontWeight: 600, fontSize: 14 }}>{s.name}</div>
+                  <div className="sub" style={{ fontSize: 12 }}>{s.note}</div>
                 </div>
               </div>
             ))}
@@ -55,10 +55,10 @@ export default function StyleguidePage() {
 
         <Section title="Type">
           <div className="card pad" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ fontFamily: 'var(--ui)', fontSize: 26, fontWeight: 600, letterSpacing: '-0.02em' }}>Inter 600 — heading</div>
+            <div style={{ fontFamily: 'var(--ui)', fontSize: 16, fontWeight: 600, }}>Inter 600 — heading</div>
             <div style={{ fontFamily: 'var(--ui)', fontSize: 14, fontWeight: 500 }}>Inter 500 — UI label / nav</div>
             <div style={{ fontSize: 14 }}>Nunito Sans 400 — body copy that explains a thing calmly.</div>
-            <div className="num" style={{ fontSize: 22, fontWeight: 800 }}>$1,234.50 · −$60 · ×3 (tabular)</div>
+            <div className="num" style={{ fontSize: 16, fontWeight: 700 }}>$1,234.50 · −$60 · ×3 (tabular)</div>
           </div>
         </Section>
 

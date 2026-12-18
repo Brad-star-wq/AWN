@@ -35,8 +35,8 @@ export function MoneyField({
           style={{ outline: 'none' }}
           aria-label="Enter amount"
         >
-          <span className="font-extrabold text-faint">$</span>
-          <span className="num text-[16px] font-extrabold" style={{ color: cents != null ? 'var(--ink)' : 'var(--faint)' }}>
+          <span className="font-bold text-faint">$</span>
+          <span className="num text-[16px] font-bold" style={{ color: cents != null ? 'var(--ink)' : 'var(--faint)' }}>
             {cents != null ? (cents / 100).toFixed(2) : '—'}
           </span>
         </button>
@@ -56,13 +56,13 @@ export function MoneyField({
 
   return (
     <div className="flex w-full max-w-[120px] items-center gap-1.5 border-b border-line focus-within:border-accent">
-      <span className="font-extrabold text-faint">$</span>
+      <span className="font-bold text-faint">$</span>
       <input
         data-stop={stopId}
         inputMode="decimal"
         enterKeyHint="next"
         placeholder="0"
-        className="num w-full border-0 bg-transparent py-[7px] text-[16px] font-extrabold text-ink outline-none"
+        className="num w-full border-0 bg-transparent py-[7px] text-[16px] font-bold text-ink outline-none"
         value={txt}
         onChange={(e) => { setTxt(e.target.value); onCents(parseDollarsToCents(e.target.value)); }}
       />

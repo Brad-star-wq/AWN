@@ -25,7 +25,7 @@ export function Keypad({ onPress }: { onPress: (key: string) => void }) {
           key={key}
           type="button"
           onClick={() => onPress(key)}
-          className="h-[72px] rounded-[13px] border border-line bg-surface font-display text-2xl font-bold text-ink transition-colors hover:bg-canvas active:bg-accent-soft"
+          className="h-[72px] rounded border border-line bg-surface font-display text-2xl font-bold text-ink transition-colors hover:bg-canvas active:bg-accent-soft"
         >
           {label}
         </button>
