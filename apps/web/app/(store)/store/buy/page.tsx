@@ -4,8 +4,8 @@ import { BuyEngine } from '@/components/store/buy-engine';
 
 export const dynamic = 'force-dynamic';
 
-export default async function StoreBuyPage({ searchParams }: { searchParams: { customer?: string } }) {
-  const id = searchParams.customer;
+export default async function StoreBuyPage({ searchParams }: { searchParams: Promise<{ customer?: string }> }) {
+  const id = (await searchParams).customer;
   if (!id) redirect('/store');
   const customer = await getCustomerPick(id);
   if (!customer) redirect('/store');

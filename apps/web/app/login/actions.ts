@@ -9,7 +9,7 @@ export async function login(formData: FormData): Promise<{ error: string } | voi
   const password = String(formData.get('password') ?? '');
   if (!email || !password) return { error: 'Enter your email and password.' };
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: error.message };
 
@@ -24,7 +24,7 @@ export async function login(formData: FormData): Promise<{ error: string } | voi
 }
 
 export async function logout(): Promise<void> {
-  const supabase = createClient();
+  const supabase = await createClient();
   await supabase.auth.signOut();
   redirect('/login');
 }

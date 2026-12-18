@@ -19,7 +19,8 @@ const STATUS: Record<TxnItem['status'], { label: string; bg: string; color: stri
   sold: { label: 'sold', bg: 'var(--surface2)', color: 'var(--muted)' },
 };
 
-export default async function CustomerDetailPage({ params }: { params: { id: string } }) {
+export default async function CustomerDetailPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const c = await getCustomerDetail(params.id);
   if (!c) notFound();
 

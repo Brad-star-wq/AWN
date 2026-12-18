@@ -12,7 +12,7 @@ import { isOwnerEmail } from '@/lib/owner';
  * guarantee at the point where data is actually read or changed.
  */
 export async function requireOwner(): Promise<User> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();

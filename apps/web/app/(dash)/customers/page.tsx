@@ -7,7 +7,8 @@ import { DashHeader } from '@/components/shell/dash-header';
 import { Avatar } from '@/components/ui/avatar';
 import { AddCustomer } from '@/components/customers/add-customer';
 
-export default async function CustomersPage({ searchParams }: { searchParams: { q?: string; filter?: string } }) {
+export default async function CustomersPage(props: { searchParams: Promise<{ q?: string; filter?: string }> }) {
+  const searchParams = await props.searchParams;
   const filter = searchParams.filter === 'withCredit' ? 'withCredit' : 'all';
   let rows = await listCustomers(filter);
   const q = (searchParams.q ?? '').trim().toLowerCase();

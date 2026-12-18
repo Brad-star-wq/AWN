@@ -2,7 +2,8 @@ import { LoginForm } from './login-form';
 
 export const metadata = { title: 'Sign in · Resale' };
 
-export default function LoginPage({ searchParams }: { searchParams: { denied?: string } }) {
+export default async function LoginPage(props: { searchParams: Promise<{ denied?: string }> }) {
+  const searchParams = await props.searchParams;
   return (
     <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: 'var(--bg)' }}>
       <div className="card" style={{ width: 360, padding: 28 }}>

@@ -10,8 +10,8 @@ type CookieToSet = { name: string; value: string; options: CookieOptions };
  * the cookie `set` is a no-op (read-only context) — the middleware refreshes
  * the session there — so we swallow the thrown error.
  */
-export function createClient() {
-  const cookieStore = cookies();
+export async function createClient() {
+  const cookieStore = await cookies();
 
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

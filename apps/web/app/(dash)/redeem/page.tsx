@@ -4,8 +4,9 @@ import { RedeemFlow } from '@/components/redeem/redeem-flow';
 
 export const dynamic = 'force-dynamic';
 
-export default async function RedeemPage({ searchParams }: { searchParams: { customer?: string } }) {
-  const initial = searchParams.customer ? await getCustomerPick(searchParams.customer) : null;
+export default async function RedeemPage({ searchParams }: { searchParams: Promise<{ customer?: string }> }) {
+  const { customer } = await searchParams;
+  const initial = customer ? await getCustomerPick(customer) : null;
   return (
     <div className="mx-auto w-full max-w-[1080px] px-4 py-7 md:px-12 md:pb-14 md:pt-10">
       <DashHeader
